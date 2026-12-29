@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#112a3d">
-  <meta name="description" content="Nuestro Hogar 2.0: calculadora de costo de vida en pareja, inversión compuesta, escenarios y alertas. Tus datos permanecen en tu navegador.">
+  <meta name="description" content="Nuestro Hogar 2.1: calculadora de costo de vida en pareja, inversión compuesta, escenarios y alertas. Tus datos permanecen en tu navegador.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Nuestro Hogar">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <title>Nuestro Hogar 2.0 · Finanzas en pareja</title>
+  <title>Nuestro Hogar 2.1 · Finanzas en pareja</title>
   <style>
   :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--navy:#112a3d;--navy2:#1b4053;--ink:#183044;--muted:#64778a;--line:#dfe7ed;--paper:#f4f7f9;--white:#fff;--teal:#0c8377;--teal-light:#e0f4f0;--blue:#568bad;--amber:#bd8230;--red:#b64f50;--green:#177966;--shadow:0 5px 25px rgba(24,48,68,.045);color:var(--ink);background:var(--paper)}
   *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-width:320px}button,input,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #65baae;outline-offset:2px}label{display:block}button{touch-action:manipulation}
@@ -27,19 +27,21 @@
   @media(max-width:1120px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.cols,.cols-equal{grid-template-columns:1fr}.field-grid.three{grid-template-columns:repeat(2,minmax(0,1fr))}}
   @media(max-width:810px){.layout{display:block}.sidebar{position:relative;height:auto;min-height:0;padding:11px 13px 10px}.brand{margin:0 3px 10px}.brand-logo{width:34px;height:34px;font-size:18px}.brand-name{font-size:14px}.nav-label,.sidebar-foot{display:none}.nav{display:flex;flex-direction:row;overflow-x:auto;gap:4px;scrollbar-width:thin}.nav button{width:auto;white-space:nowrap;flex:none;padding:9px 11px;min-height:39px;font-size:12px}.nav button .nav-icon{font-size:14px;width:auto}main{padding:18px 14px 42px}.top{margin-bottom:17px}.card{padding:15px}}
   @media(max-width:570px){.cards{gap:9px}.stat{padding:12px;min-height:102px}.stat .value{font-size:20px}.field-grid,.field-grid.three{grid-template-columns:1fr}.exp-head{display:none}.exp-row{grid-template-columns:minmax(0,1fr) minmax(94px,110px) 28px;gap:7px;padding:11px 0}.exp-row .label-text{grid-column:1/2}.exp-row input[data-exp-amount]{grid-column:2/3}.exp-row .delete-btn{grid-column:3/4;grid-row:1}.exp-row select[data-exp-freq],.exp-row select[data-exp-owner],.exp-row select[data-exp-kind]{grid-row:auto}.exp-row select[data-exp-freq]{grid-column:1/2}.exp-row select[data-exp-owner]{grid-column:2/3}.exp-row select[data-exp-kind]{grid-column:1/3}.exp-row label[data-essential-wrap]{grid-column:1/3;display:flex;align-items:center;gap:7px;font-size:11px;color:var(--muted)}.risk-grid{grid-template-columns:1fr}.alert-controls{grid-template-columns:1fr 56px;gap:8px}.alert-controls input[type=number]{grid-column:1/3;max-width:none}.table{font-size:11px}.moving-row{grid-template-columns:minmax(0,1fr) 115px}.top-actions{width:100%}.top-actions .select{flex:1}.top-actions .btn{flex:none}}
+.nav .track-nav-link{display:flex;gap:11px;align-items:center;min-height:44px;border-radius:10px;color:#c6d6e3;padding:10px 12px;font-size:13px;font-weight:650;text-decoration:none}.nav .track-nav-link:hover{background:#254a5c;color:white}@media(max-width:810px){.nav .track-nav-link{white-space:nowrap;flex:none;min-height:39px;padding:9px 11px;font-size:12px}}
   @media print{.sidebar,.top-actions,.btn,.footer,.toast{display:none!important}.layout{display:block}main{padding:0}.view{display:none!important}#view-inicio{display:block!important}.card,.stat{break-inside:avoid;box-shadow:none}body{background:#fff}}
   </style>
 </head>
 <body>
 <div class="layout" id="app">
   <aside class="sidebar">
-    <div class="brand"><span class="brand-logo" aria-hidden="true">⌂</span><div><div class="brand-name">Nuestro Hogar</div><div class="brand-sub">FINANZAS EN PAREJA · 2.0</div></div></div>
+    <div class="brand"><span class="brand-logo" aria-hidden="true">⌂</span><div><div class="brand-name">Nuestro Hogar</div><div class="brand-sub">FINANZAS EN PAREJA · 2.1</div></div></div>
     <div class="nav-label">Planeación</div>
     <nav class="nav" aria-label="Secciones principales">
       <button type="button" data-view="inicio" aria-current="page"><span class="nav-icon">◫</span>Inicio</button>
       <button type="button" data-view="presupuesto"><span class="nav-icon">▤</span>Presupuesto</button>
       <button type="button" data-view="pareja"><span class="nav-icon">♧</span>En pareja</button>
       <button type="button" data-view="inversiones"><span class="nav-icon">↗</span>Inversiones</button>
+      <a href="./seguimiento.html" class="track-nav-link"><span class="nav-icon">▥</span>Seguimiento</a>
       <button type="button" data-view="escenarios"><span class="nav-icon">⊞</span>Escenarios</button>
       <button type="button" data-view="alertas"><span class="nav-icon">◉</span>Alertas</button>
       <button type="button" data-view="mudanza"><span class="nav-icon">⌂</span>Mudanza</button>
@@ -411,7 +413,7 @@ function switchScenario(id){if(!state.scenarios.some(s=>s.id===id))return;state.
 function createScenario(fromId){if(state.scenarios.length>=15){notify('Puedes conservar hasta 15 escenarios.');return}const source=state.scenarios.find(s=>s.id===fromId)||current();const s=copy(source);s.id=uid();s.name=(source.name+' · copia').slice(0,70);state.scenarios.push(s);state.selected=s.id;renderFixed();showView('escenarios');notify('Nuevo escenario creado. Puedes renombrarlo y ajustar sus cifras.')}
 function renameScenario(id){const s=state.scenarios.find(sc=>sc.id===id);if(!s)return;const newName=prompt('Nombre del escenario:',s.name);if(newName===null)return;const name=newName.trim().slice(0,70);if(!name){notify('El nombre no puede estar vacío.');return}s.name=name;renderSelector();refresh()}
 function deleteScenario(id){if(state.scenarios.length<=1){notify('Debe quedar al menos un escenario.');return}const s=state.scenarios.find(sc=>sc.id===id);if(!s||!confirm('¿Eliminar el escenario «'+s.name+'»? No se puede deshacer.'))return;state.scenarios=state.scenarios.filter(sc=>sc.id!==id);if(state.selected===id)state.selected=state.scenarios[0].id;renderFixed();notify('Escenario eliminado.')}
-function downloadJSON(){const payload=JSON.stringify({app:'Nuestro Hogar 2.0',exported:new Date().toISOString(),...state},null,2);const blob=new Blob([payload],{type:'application/json'});const href=URL.createObjectURL(blob);const a=document.createElement('a');a.href=href;a.download='nuestro-hogar-2-respaldo-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),2000);notify('Respaldo JSON descargado.')}
+function downloadJSON(){let tracking=null;try{tracking=JSON.parse(localStorage.getItem('nuestro-hogar-v21-seguimiento')||'null')}catch(e){}const payload=JSON.stringify({app:'Nuestro Hogar 2.1',exported:new Date().toISOString(),...state,tracking},null,2);const blob=new Blob([payload],{type:'application/json'});const href=URL.createObjectURL(blob);const a=document.createElement('a');a.href=href;a.download='nuestro-hogar-2-respaldo-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),2000);notify('Respaldo JSON descargado.')}
 function onInput(e){const t=e.target,s=current(),d=t.dataset;
  if(d.incAmount){s.income[d.incAmount].amount=clean(t.value);refresh();return}
  if(d.incFreq){s.income[d.incFreq].freq=validFreq(t.value);refresh();return}
@@ -459,7 +461,7 @@ $('#import-file').addEventListener('change',async e=>{
   if(data.schema!==2||!Array.isArray(data.scenarios)||!data.scenarios.length||data.scenarios.length>15)throw Error('No es un respaldo válido de Nuestro Hogar 2.0.');
   const sc=data.scenarios.map(validateScenario);const ids=new Set();sc.forEach(s=>{if(ids.has(s.id))s.id=uid();ids.add(s.id)});
   if(!confirm('¿Importar '+sc.length+' escenarios? Se reemplazarán los datos actuales de este navegador.'))return;
-  state={schema:2,selected:ids.has(data.selected)?data.selected:sc[0].id,scenarios:sc};renderFixed();showView('inicio');notify('Respaldo importado correctamente.');
+  state={schema:2,selected:ids.has(data.selected)?data.selected:sc[0].id,scenarios:sc};if(data.tracking&&typeof data.tracking==='object'){localStorage.setItem('nuestro-hogar-v21-seguimiento',JSON.stringify(data.tracking));}renderFixed();showView('inicio');notify('Respaldo importado correctamente.');
  }catch(err){notify('No fue posible importar el archivo: '+(err.message||'formato inválido'))}
 });
 $('#print-summary').addEventListener('click',()=>window.print());
