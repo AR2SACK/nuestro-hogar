@@ -185,7 +185,7 @@ function drawSummary(){
  setText('#track-month-contrib',mx(cash));
  setText('#track-planned',mx(target));
  setText('#track-month-withdrawn',mx(out));
- setText('#track-month-status',target>0?percentage(cash/target*100)+' del plan activo':(cash>0?'Aportaciones registradas; plan $0':'Plan activo de $0'));
+ setText('#track-month-status',target>0?percentage(cash/target*100)+' del plan activo (compras registradas)':(cash>0?'Compras registradas; plan $0':'Plan activo de $0'));
  const cards=$('#track-owner-cards');cards.replaceChildren();
  for(const owner of ['me','partner','both']){
   const info=viewInfo(owner,chosen);
@@ -298,13 +298,27 @@ function rules(){
 }
 function render(){
  drawSummary();drawPositions();drawTables();chart();rules();
+ const assets=$('#track-assets'),platforms=$('#track-platforms');
+ if(assets){
+  const choices=[...new Set(['BTC','ETH','CETES','VOO',...data.flows.map(x=>x.asset),...data.values.map(x=>x.asset)].filter(Boolean))].slice(0,90);
+  assets.replaceChildren();for(const a of choices){const o=document.createElement('option');o.value=a;assets.append(o)}
+ }
+ if(platforms){
+  const choices=[...new Set(['Kraken','Bitget','OKX','Banco','Casa de bolsa',...data.flows.map(x=>x.platform),...data.values.map(x=>x.platform)].filter(Boolean))].slice(0,90);
+  platforms.replaceChildren();for(const p of choices){const o=document.createElement('option');o.value=p;platforms.append(o)}
+ }
 }
 function prefValuation(){
  const owner=$('#track-value-owner').value,m=$('#track-value-month').value.slice(0,7);
- const old=valuation(owner,m);
+ const asset=normalizeAsset($('#track-value-asset').value),platform=normalizePlatform($('#track-value-platform').value);
+ const old=asset&&platform?valuation(owner,m,asset,platform):null;
  const el=$('#track-value-amount');
- if(old){if(old.date)$('#track-value-month').value=old.date;$('#track-value-currency').value=old.currency;el.value=old.amount;$('#track-value-fx').value=old.fx||'';fxMeta.value=String(old.fxSource||'').startsWith('Frankfurter')?{fx:old.fx,fxDate:old.fxDate,fxSource:old.fxSource}:null;fxStatus('value','TC histórico: '+(old.fx||0).toFixed(4)+' · '+old.fxSource+' · '+(old.fxDate||'sin fecha'));setText('#track-value-submit','Actualizar valoración');}
- else{el.value='';$('#track-value-fx').value='';setText('#track-value-submit','Guardar valoración');refreshFX($('#track-value-month').value,'value')}
+ if(old){
+  $('#track-value-currency').value=old.currency;el.value=old.amount;$('#track-value-fx').value=old.fx||'';
+  fxMeta.value=String(old.fxSource||'').startsWith('Frankfurter')?{fx:old.fx,fxDate:old.fxDate,fxSource:old.fxSource}:null;
+  fxStatus('value','TC guardado '+(old.fx||0).toFixed(4)+' · '+(old.fxSource||'Anterior')+' · '+(old.fxDate||'sin fecha'));
+  setText('#track-value-submit','Actualizar valoración');
+ }else{el.value='';$('#track-value-fx').value='';setText('#track-value-submit','Guardar valoración');refreshFX($('#track-value-month').value,'value')}
 }
 function clearFlow(){
  editFlowId=null;
@@ -330,28 +344,55 @@ $('#track-flow-currency').addEventListener('change',e=>{if(e.target.value==='USD
 $('#track-value-currency').addEventListener('change',e=>{if(e.target.value==='USD'&&!$('#track-value-fx').value)$('#track-value-fx').value=data.rate||''});
 $('#track-flow-form').addEventListener('submit',e=>{
  e.preventDefault();
- const f=$('#track-flow-form');
- const date=$('#track-flow-month').value,rate=fxSnapshot('flow',$('#track-flow-fx').value,date);const entry={id:editFlowId||uniqueId(),month:date.slice(0,7),date,owner:$('#track-flow-owner').value,kind:$('#track-flow-kind').value,currency:$('#track-flow-currency').value,amount:Number($('#track-flow-amount').value),fx:rate?.fx||0,fxDate:rate?.fxDate||'',fxSource:rate?.fxSource||'',capturedAt:rate?.capturedAt||''};
- if(!validDate(entry.date)||entry.date>dateNow()||!validMonth(entry.month)||!['me','partner'].includes(entry.owner)||!['aporte','retiro'].includes(entry.kind)||!['USD','MXN'].includes(entry.currency)||!Number.isFinite(entry.amount)||entry.amount<=0||entry.amount>1000000000){window.alert('Revisa los datos de la aportación o retiro. La cantidad debe ser mayor que cero.');return}
- if(!(entry.fx>0)){window.alert('Falta el tipo de cambio del registro. Consulta la tasa online o ingrésala manualmente.');return}
- if(data.flows.length>=1600&&!editFlowId){window.alert('Límite de movimientos alcanzado; exporta un respaldo antes de continuar.');return}
- const index=data.flows.findIndex(x=>x.id===editFlowId);
- if(index>=0)data.flows[index]=entry;else data.flows.push(entry);
- month=entry.month;$('#track-month').value=month;
- clearFlow();save();
+ const date=$('#track-flow-month').value,rate=fxSnapshot('flow',$('#track-flow-fx').value,date);
+ const entry={id:editFlowId||uniqueId(),month:date.slice(0,7),date,
+  owner:$('#track-flow-owner').value,kind:$('#track-flow-kind').value,
+  asset:normalizeAsset($('#track-flow-asset').value),platform:normalizePlatform($('#track-flow-platform').value),
+  units:Number($('#track-flow-units').value),currency:$('#track-flow-currency').value,
+  amount:Number($('#track-flow-amount').value),fx:rate?.fx||0,fxDate:rate?.fxDate||'',
+  fxSource:rate?.fxSource||'',capturedAt:rate?.capturedAt||''};
+ if(!validDate(entry.date)||entry.date>dateNow()||!validMonth(entry.month)
+    ||!['me','partner'].includes(entry.owner)||!['aporte','retiro'].includes(entry.kind)
+    ||!['USD','MXN'].includes(entry.currency)||!Number.isFinite(entry.amount)
+    ||entry.amount<=0||entry.amount>1000000000){window.alert('Revisa la fecha, propietario, moneda y el importe de la operación.');return}
+ if(!entry.asset||!entry.platform||!Number.isFinite(entry.units)||entry.units<=0||entry.units>1e18){window.alert('Indica activo, plataforma y unidades mayores que cero.');return}
+ if(!(entry.fx>0)){window.alert('Falta el tipo de cambio del registro. Usa la consulta online o captura la tasa manualmente.');return}
+ if(data.flows.length>=1600&&!editFlowId){window.alert('Límite de movimientos alcanzado.');return}
+ const rows=[...data.flows.filter(v=>v.id!==entry.id&&v.owner===entry.owner
+  &&positionKey(v.owner,v.asset,v.platform)===positionKey(entry.owner,entry.asset,entry.platform)),entry]
+  .sort((a,b)=>(a.date||a.month+'-01').localeCompare(b.date||b.month+'-01')
+   ||(a.kind===b.kind?0:a.kind==='aporte'?-1:1));
+ let available=0;
+ for(const r of rows){available+=(r.kind==='aporte'?1:-1)*(r.units||0);if(available< -1e-9){
+  window.alert('La venta excede las unidades disponibles a esa fecha. Registra la posición inicial o revisa el historial.');return
+ }}
+ const i=data.flows.findIndex(v=>v.id===entry.id);
+ if(i>=0)data.flows[i]=entry;else data.flows.push(entry);
+ month=entry.month;$('#track-month').value=month;clearFlow();save();
 });
 $('#track-flow-cancel').addEventListener('click',clearFlow);
 $('#track-value-form').addEventListener('submit',e=>{
  e.preventDefault();
- const date=$('#track-value-month').value,rate=fxSnapshot('value',$('#track-value-fx').value,date);const v={month:date.slice(0,7),date,owner:$('#track-value-owner').value,currency:$('#track-value-currency').value,amount:Number($('#track-value-amount').value),fx:rate?.fx||0,fxDate:rate?.fxDate||'',fxSource:rate?.fxSource||'',capturedAt:rate?.capturedAt||''};
- if(!validDate(v.date)||v.date>dateNow()||!validMonth(v.month)||!['me','partner'].includes(v.owner)||!['USD','MXN'].includes(v.currency)||!Number.isFinite(v.amount)||v.amount<0||v.amount>1000000000){window.alert('Revisa el mes, la cartera y el importe de la valoración.');return}
- if(!(v.fx>0)){window.alert('Falta el tipo de cambio del registro. Consulta la tasa online o ingrésala manualmente.');return}
- if(!valuation(v.owner,v.month)&&data.values.length>=400){window.alert('Límite de valoraciones alcanzado.');return}
- data.values=data.values.filter(x=>!(x.month===v.month&&x.owner===v.owner));data.values.push(v);
- month=v.month;$('#track-month').value=month;
- save();prefValuation();
+ const date=$('#track-value-month').value,rate=fxSnapshot('value',$('#track-value-fx').value,date);
+ const v={id:uniqueId(),month:date.slice(0,7),date,
+  owner:$('#track-value-owner').value,asset:normalizeAsset($('#track-value-asset').value),
+  platform:normalizePlatform($('#track-value-platform').value),
+  currency:$('#track-value-currency').value,amount:Number($('#track-value-amount').value),
+  fx:rate?.fx||0,fxDate:rate?.fxDate||'',fxSource:rate?.fxSource||'',
+  capturedAt:rate?.capturedAt||''};
+ if(!validDate(v.date)||v.date>dateNow()||!validMonth(v.month)||!['me','partner'].includes(v.owner)
+    ||!['USD','MXN'].includes(v.currency)||!Number.isFinite(v.amount)||v.amount<0||v.amount>1000000000){
+  window.alert('Revisa la fecha, moneda y valor de la posición.');return}
+ if(!v.asset||!v.platform){window.alert('Indica activo y plataforma de la valoración.');return}
+ if(!(v.fx>0)){window.alert('Falta el tipo de cambio de la fecha de valoración.');return}
+ const old=valuation(v.owner,v.month,v.asset,v.platform);
+ if(!old&&data.values.length>=400){window.alert('Límite de valoraciones alcanzado.');return}
+ if(old)v.id=old.id;
+ data.values=data.values.filter(x=>x.id!==v.id);data.values.push(v);
+ month=v.month;$('#track-month').value=month;save();prefValuation();
 });
-for(const id of ['#track-value-owner','#track-value-month'])$(id).addEventListener('change',prefValuation);
+for(const id of ['#track-value-owner','#track-value-asset','#track-value-platform'])$(id).addEventListener('change',prefValuation);
+$('#track-positions-owner').addEventListener('change',drawPositions);
 $('#track-chart-owner').addEventListener('change',e=>{chartOwner=e.target.value;chart()});
 for(const name of ['loss','goal','compliance']){
  const check=$('#track-rule-'+name),num=$('#track-limit-'+name);
@@ -364,7 +405,7 @@ document.addEventListener('click',e=>{
  const el=e.target.closest('button');if(!el)return;
  if(el.dataset.trackEdit){
   const v=data.flows.find(x=>x.id===el.dataset.trackEdit);if(!v)return;
-  editFlowId=v.id;$('#track-flow-month').value=v.date||'';fxMeta.flow=String(v.fxSource||'').startsWith('Frankfurter')?{fx:v.fx,fxDate:v.fxDate,fxSource:v.fxSource}:null;fxStatus('flow','TC histórico: '+(v.fx||0).toFixed(4)+' · '+v.fxSource+' · '+(v.fxDate||'sin fecha'));$('#track-flow-owner').value=v.owner;$('#track-flow-kind').value=v.kind;$('#track-flow-currency').value=v.currency;$('#track-flow-amount').value=v.amount;$('#track-flow-fx').value=v.fx||'';
+  editFlowId=v.id;$('#track-flow-month').value=v.date||'';fxMeta.flow=String(v.fxSource||'').startsWith('Frankfurter')?{fx:v.fx,fxDate:v.fxDate,fxSource:v.fxSource}:null;fxStatus('flow','TC histórico: '+(v.fx||0).toFixed(4)+' · '+v.fxSource+' · '+(v.fxDate||'sin fecha'));$('#track-flow-owner').value=v.owner;$('#track-flow-kind').value=v.kind;$('#track-flow-asset').value=v.asset||'';$('#track-flow-platform').value=v.platform||'';$('#track-flow-units').value=v.units||'';$('#track-flow-currency').value=v.currency;$('#track-flow-amount').value=v.amount;$('#track-flow-fx').value=v.fx||'';
   setText('#track-flow-submit','Guardar cambios');$('#track-flow-cancel').hidden=false;
   $('#track-flow-form').scrollIntoView({behavior:'smooth',block:'center'});return
  }
@@ -373,9 +414,12 @@ document.addEventListener('click',e=>{
   if(v&&confirm('¿Eliminar este movimiento de '+mx(toMXN(v))+'?')){data.flows=data.flows.filter(x=>x.id!==v.id);if(editFlowId===v.id)clearFlow();save()}return
  }
  if(el.dataset.valueDelete){
-  const [who,m]=el.dataset.valueDelete.split('|');
-  if(confirm('¿Eliminar la valoración de '+ownerName[who]+' de '+m+'?')){data.values=data.values.filter(v=>v.owner!==who||v.month!==m);save();prefValuation()}return
+  const target=data.values.find(v=>v.id===el.dataset.valueDelete);
+  if(target&&confirm('¿Eliminar la valoración de '+(target.asset||'cartera histórica')+' de '+target.month+'?')){
+   data.values=data.values.filter(v=>v.id!==target.id);save();prefValuation()
+  }return
  }
+
 });
 document.addEventListener('nh-budget-updated',()=>{if($('#view-seguimiento').classList.contains('active'))render()});
 document.addEventListener('nh-tracking-update',()=>{
