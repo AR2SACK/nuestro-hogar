@@ -1,4 +1,4 @@
-# Nuestro Hogar 2.1
+# Nuestro Hogar 2.2
 
 Calculadora web de finanzas en pareja: presupuesto, ingresos, gastos individuales y compartidos, simulación de inversiones, alertas, comparador de escenarios y costos de mudanza.
 
@@ -30,3 +30,7 @@ GitHub Pages: Settings → Pages → Deploy from a branch, rama main, carpeta / 
 ## Privacidad
 
 No incluye servidor ni inicio de sesión y no sincroniza los presupuestos de los diferentes dispositivos.
+
+## Tipo de cambio USD/MXN (2.2)
+
+El seguimiento consulta automáticamente la tasa de referencia diaria en Frankfurter (sin clave de API). Puedes elegir la fecha exacta de una aportación o valoración; se conserva la tasa aplicada y la fecha publicada de origen. La actualización no modifica movimientos históricos. En caso de no contar con la tasa online, puedes introducirla manualmente y se marca su procedencia. No son precios de compra/venta de divisas.
