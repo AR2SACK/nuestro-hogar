@@ -17,7 +17,7 @@ const round=v=>Math.round(v*100)/100;
 const dateNow=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 const nowMonth=()=>dateNow().slice(0,7);
 const validDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&!Number.isNaN(Date.parse(d))&&new Date(d+'T12:00:00').toISOString().slice(0,10)===d;
-const fxCache=new Map(),fxMeta={flow:null,value:null};
+const fxCache=new Map(),fxMeta={flow:null,value:null},fxTokens={flow:0,value:0,current:0};
 const fxStatus=(type,msg)=>{const el=document.querySelector(type==='current'?'#track-fx-status':'#track-'+type+'-fx-status');if(el)el.textContent=msg};
 async function fetchFXProvider(date){
  const query=encodeURIComponent(date);
@@ -47,6 +47,7 @@ async function fetchFXProvider(date){
 }
 let fxLastSuccess=0;
 async function refreshFX(date,type){
+ const token=++fxTokens[type];
  const field=document.querySelector(type==='current'?'#track-fx':'#track-'+type+'-fx');
  const dateField=type==='current'?null:document.querySelector('#track-'+type+'-month');
  if(!field||!validDate(date)||date>dateNow()){
@@ -58,6 +59,7 @@ async function refreshFX(date,type){
   let req=fxCache.get(date);
   if(!req){req=fetchFXProvider(date);fxCache.set(date,req)}
   const item=await req;
+  if(fxTokens[type]!==token)return;
   if(dateField?.value!==undefined && dateField.value!==date)return;
   field.value=item.fx.toFixed(4);
   if(type==='current'){
@@ -152,8 +154,10 @@ function positions(owner,until){
 function ownerValue(owner,date){
  const all=data.values.filter(v=>v.owner===owner&&v.month===date),detail=all.filter(v=>v.asset&&v.platform);
  const legacy=all.find(v=>!v.asset||!v.platform);
+ const allPositions=positions(owner,date);
  const active=positions(owner,date).filter(p=>p.asset&&p.platform&&p.units>1e-10);
- const loose=positions(owner,date).some(p=>!p.asset||!p.platform);
+ const loose=allPositions.some(p=>!p.asset||!p.platform);
+ const modern=allPositions.some(p=>p.asset&&p.platform&&p.units>1e-10);
  if(detail.length){
   const valuedKeys=new Set(detail.map(v=>positionKey(v.owner,v.asset,v.platform)));
   const missing=active.filter(p=>!valuedKeys.has(p.key)).length+(loose?1:0);
@@ -161,7 +165,11 @@ function ownerValue(owner,date){
   const dollars=detail.every(v=>v.fx>0)?detail.reduce((a,v)=>a+(v.currency==='USD'?v.amount:v.amount/v.fx),0):null;
   return {val:missing?null:total,partial:total,usd:missing?null:dollars,complete:missing===0,missing,source:'detail'};
  }
- if(legacy){return {val:toMXN(legacy),partial:toMXN(legacy),usd:legacy.fx>0?(legacy.currency==='USD'?legacy.amount:legacy.amount/legacy.fx):null,complete:true,missing:0,source:'legacy'};}
+ if(legacy){
+  const historical=toMXN(legacy),compatible=!modern;
+  return {val:compatible?historical:null,partial:historical,usd:compatible&&legacy.fx>0?(legacy.currency==='USD'?legacy.amount:legacy.amount/legacy.fx):null,complete:compatible,missing:compatible?0:active.length,source:'legacy'};
+ }
+ if(!allPositions.length)return {val:0,partial:0,usd:0,complete:true,missing:0,source:'empty'};
  return {val:null,partial:null,usd:null,complete:false,missing:active.length+(loose?1:0),source:'none'};
 }
 function viewInfo(owner,date){
@@ -338,6 +346,7 @@ function prefValuation(){
  const owner=$('#track-value-owner').value,m=$('#track-value-month').value.slice(0,7);
  const asset=normalizeAsset($('#track-value-asset').value),platform=normalizePlatform($('#track-value-platform').value);
  const old=asset&&platform?valuation(owner,m,asset,platform):null;
+ if(old)++fxTokens.value;
  const el=$('#track-value-amount');
  if(old){
   $('#track-value-currency').value=old.currency;el.value=old.amount;$('#track-value-fx').value=old.fx||'';
@@ -365,7 +374,7 @@ $('#track-fx-refresh').addEventListener('click',()=>{fxCache.delete(dateNow());r
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-fxLastSuccess>60*60*1000){fxCache.delete(dateNow());refreshFX(dateNow(),'current')}});
 $('#track-flow-month').addEventListener('change',e=>refreshFX(e.target.value,'flow'));
 $('#track-value-month').addEventListener('change',prefValuation);
-for(const type of ['flow','value'])$('#track-'+type+'-fx').addEventListener('input',()=>{fxMeta[type]=null;fxStatus(type,'Tasa editada manualmente; se guardará con esa indicación.')});
+for(const type of ['flow','value'])$('#track-'+type+'-fx').addEventListener('input',()=>{++fxTokens[type];fxMeta[type]=null;fxStatus(type,'Tasa editada manualmente; se guardará con esa indicación.')});
 $('#track-flow-currency').addEventListener('change',e=>{if(e.target.value==='USD'&&!$('#track-flow-fx').value)$('#track-flow-fx').value=data.rate||''});
 $('#track-value-currency').addEventListener('change',e=>{if(e.target.value==='USD'&&!$('#track-value-fx').value)$('#track-value-fx').value=data.rate||''});
 $('#track-flow-form').addEventListener('submit',e=>{
@@ -431,7 +440,7 @@ document.addEventListener('click',e=>{
  const el=e.target.closest('button');if(!el)return;
  if(el.dataset.trackEdit){
   const v=data.flows.find(x=>x.id===el.dataset.trackEdit);if(!v)return;
-  editFlowId=v.id;$('#track-flow-month').value=v.date||'';fxMeta.flow=String(v.fxSource||'').startsWith('Frankfurter')?{fx:v.fx,fxDate:v.fxDate,fxSource:v.fxSource}:null;fxStatus('flow','TC histórico: '+(v.fx||0).toFixed(4)+' · '+v.fxSource+' · '+(v.fxDate||'sin fecha'));$('#track-flow-owner').value=v.owner;$('#track-flow-kind').value=v.kind;$('#track-flow-asset').value=v.asset||'';$('#track-flow-platform').value=v.platform||'';$('#track-flow-units').value=v.units||'';$('#track-flow-currency').value=v.currency;$('#track-flow-amount').value=v.amount;$('#track-flow-fx').value=v.fx||'';
+  ++fxTokens.flow;editFlowId=v.id;$('#track-flow-month').value=v.date||'';fxMeta.flow=String(v.fxSource||'').startsWith('Frankfurter')?{fx:v.fx,fxDate:v.fxDate,fxSource:v.fxSource}:null;fxStatus('flow','TC histórico: '+(v.fx||0).toFixed(4)+' · '+v.fxSource+' · '+(v.fxDate||'sin fecha'));$('#track-flow-owner').value=v.owner;$('#track-flow-kind').value=v.kind;$('#track-flow-asset').value=v.asset||'';$('#track-flow-platform').value=v.platform||'';$('#track-flow-units').value=v.units||'';$('#track-flow-currency').value=v.currency;$('#track-flow-amount').value=v.amount;$('#track-flow-fx').value=v.fx||'';
   setText('#track-flow-submit','Guardar cambios');$('#track-flow-cancel').hidden=false;
   $('#track-flow-form').scrollIntoView({behavior:'smooth',block:'center'});return
  }
