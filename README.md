@@ -34,3 +34,7 @@ No incluye servidor ni inicio de sesión y no sincroniza los presupuestos de los
 ## Tipo de cambio USD/MXN (2.2)
 
 El seguimiento consulta automáticamente la tasa de referencia diaria en Frankfurter (sin clave de API). Puedes elegir la fecha exacta de una aportación o valoración; se conserva la tasa aplicada y la fecha publicada de origen. La actualización no modifica movimientos históricos. En caso de no contar con la tasa online, puedes introducirla manualmente y se marca su procedencia. No son precios de compra/venta de divisas.
+
+## Identidad visual
+
+El logotipo de Nuestro Hogar utiliza un nudo infinito geométrico de inspiración celta, verde sobre fondo marfil, seleccionado para representar unión y continuidad. Se incorpora en la interfaz, el favicon y los íconos instalables de 192 y 512 píxeles. 
