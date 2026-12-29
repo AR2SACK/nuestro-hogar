@@ -1,4 +1,4 @@
-# Nuestro Hogar 2.2
+# Nuestro Hogar 2.3
 
 Calculadora web de finanzas en pareja: presupuesto, ingresos, gastos individuales y compartidos, simulación de inversiones, alertas, comparador de escenarios y costos de mudanza.
 
@@ -38,3 +38,7 @@ El seguimiento consulta automáticamente la tasa de referencia diaria en Frankfu
 ## Identidad visual
 
 El logotipo de Nuestro Hogar utiliza un nudo infinito geométrico de inspiración celta, verde sobre fondo marfil, seleccionado para representar unión y continuidad. Se incorpora en la interfaz, el favicon y los íconos instalables de 192 y 512 píxeles. 
+
+## Seguimiento por activo (v2.3)
+
+Cada operación registra propietario (tú/pareja), fecha, compra o venta, activo (símbolo libre), plataforma, unidades y cantidad con moneda MXN o USD y tipo de cambio histórico capturado. Los activos del mismo símbolo se consolidan entre plataformas sin perder sus posiciones individuales. La valoración es manual por activo, plataforma y mes; los resúmenes advierten cuando las valoraciones están incompletas. Los movimientos y valoraciones anteriores sin detalle quedan históricos y disponibles para clasificación. Las compras del mes incluyen posibles reinversiones, por lo que no representan necesariamente nuevos depósitos de efectivo. Para resguardar los datos, usa Mis datos → Exportar respaldo JSON.

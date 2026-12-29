@@ -1,7 +1,7 @@
 {
-  "name": "Nuestro Hogar 2.2 · Finanzas en pareja",
+  "name": "Nuestro Hogar 2.3 · Finanzas en pareja",
   "short_name": "Nuestro Hogar",
-  "description": "Simulador de presupuesto, inversiones y alertas en pareja.",
+  "description": "Presupuesto de pareja y seguimiento de inversiones por activo, plataforma y moneda.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
