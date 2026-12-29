@@ -82,7 +82,11 @@ function fxSnapshot(type,input,date){
 const validMonth=m=>typeof m==='string'&&/^(19|20|21)\d\d-(0[1-9]|1[0-2])$/.test(m);
 const clean=(v,max=1000000000)=>Math.max(0,Math.min(max,Number.isFinite(Number(v))?Number(v):0));
 const ownerName={me:'Tú',partner:'Tu pareja'};
-const empty=()=>({schema:1,rate:0,flows:[],values:[],rules:{loss:{enabled:true,threshold:10},goal:{enabled:false,threshold:100000},compliance:{enabled:false,threshold:80}}});
+const normalizeAsset=v=>String(v??'').trim().toUpperCase().replace(/\s+/g,' ').slice(0,40);
+const normalizePlatform=v=>String(v??'').trim().replace(/\s+/g,' ').slice(0,60);
+const positionKey=(owner,asset,platform)=>[owner,normalizeAsset(asset),normalizePlatform(platform).toLocaleLowerCase('es-MX')].join('|');
+const formatUnits=v=>Number.isFinite(v)?Number(v.toPrecision(12)).toLocaleString('es-MX',{maximumFractionDigits:12}):'—';
+const empty=()=>({schema:2,rate:0,flows:[],values:[],rules:{loss:{enabled:true,threshold:10},goal:{enabled:false,threshold:100000},compliance:{enabled:false,threshold:80}}});
 let data=empty();
 let editFlowId=null;
 let month=nowMonth();
@@ -95,10 +99,10 @@ function validate(raw){
  if(!raw||typeof raw!=='object')return d;
  d.rate=clean(raw.rate,1000);d.rateDate=validDate(raw.rateDate)?raw.rateDate:'';
  if(Array.isArray(raw.flows)) d.flows=raw.flows.slice(0,1600).filter(e=>validMonth(e.month)&&['me','partner'].includes(e.owner)).map(e=>({
-  id:String(e.id||uniqueId()).slice(0,70),month:e.month,date:validDate(e.date)?e.date:'',owner:e.owner,kind:e.kind==='retiro'?'retiro':'aporte',currency:e.currency==='USD'?'USD':'MXN',amount:clean(e.amount),fx:clean(e.fx,1000),fxDate:validDate(e.fxDate)?e.fxDate:'',fxSource:String(e.fxSource||'Anterior').slice(0,35),capturedAt:String(e.capturedAt||'').slice(0,35)
+  id:String(e.id||uniqueId()).slice(0,70),month:e.month,date:validDate(e.date)?e.date:'',owner:e.owner,kind:e.kind==='retiro'?'retiro':'aporte',asset:normalizeAsset(e.asset),platform:normalizePlatform(e.platform),units:clean(e.units,1e18),currency:e.currency==='USD'?'USD':'MXN',amount:clean(e.amount),fx:clean(e.fx,1000),fxDate:validDate(e.fxDate)?e.fxDate:'',fxSource:String(e.fxSource||'Anterior').slice(0,35),capturedAt:String(e.capturedAt||'').slice(0,35)
  })).filter(e=>e.amount>=0&&(e.currency==='MXN'||e.fx>0));
  if(Array.isArray(raw.values)) d.values=raw.values.slice(0,400).filter(e=>validMonth(e.month)&&['me','partner'].includes(e.owner)).map(e=>({
-  month:e.month,date:validDate(e.date)?e.date:'',owner:e.owner,currency:e.currency==='USD'?'USD':'MXN',amount:clean(e.amount),fx:clean(e.fx,1000),fxDate:validDate(e.fxDate)?e.fxDate:'',fxSource:String(e.fxSource||'Anterior').slice(0,35),capturedAt:String(e.capturedAt||'').slice(0,35)
+  id:String(e.id||uniqueId()).slice(0,70),month:e.month,date:validDate(e.date)?e.date:'',owner:e.owner,asset:normalizeAsset(e.asset),platform:normalizePlatform(e.platform),currency:e.currency==='USD'?'USD':'MXN',amount:clean(e.amount),fx:clean(e.fx,1000),fxDate:validDate(e.fxDate)?e.fxDate:'',fxSource:String(e.fxSource||'Anterior').slice(0,35),capturedAt:String(e.capturedAt||'').slice(0,35)
  })).filter(e=>e.currency==='MXN'||e.fx>0);
  for(const key of Object.keys(d.rules)){const r=raw.rules?.[key];if(r){d.rules[key].enabled=r.enabled===true;d.rules[key].threshold=clean(r.threshold,key==='goal'?1000000000:100)}}
  return d;
@@ -125,23 +129,52 @@ function planned(){
   return {me:amount(s?.invest?.me)*factor(s?.invest?.me),partner:amount(s?.invest?.partner)*factor(s?.invest?.partner)};
  }catch(e){return {me:0,partner:0}}
 }
-function valuation(owner,date){return data.values.find(e=>e.owner===owner&&e.month===date)}
+function valuation(owner,date,asset='',platform=''){
+ return data.values.find(e=>e.owner===owner&&e.month===date&&normalizeAsset(e.asset)===normalizeAsset(asset)&&normalizePlatform(e.platform).toLowerCase()===normalizePlatform(platform).toLowerCase());
+}
 function latestDate(){
  const dates=[...new Set(data.values.map(v=>v.month))].sort();
  return dates.length?dates[dates.length-1]:null;
 }
+function positions(owner,until){
+ const map=new Map();
+ for(const e of data.flows.filter(e=>e.month<=until&&(owner==='both'||e.owner===owner))){
+  const key=positionKey(e.owner,e.asset,e.platform);
+  if(!map.has(key))map.set(key,{key,owner:e.owner,asset:e.asset,platform:e.platform,units:0,bought:0,sold:0});
+  const p=map.get(key),val=toMXN(e);
+  if(e.kind==='aporte'){p.units+=e.units||0;p.bought+=val}
+  else{p.units-=e.units||0;p.sold+=val}
+ }
+ return [...map.values()].map(p=>({...p,units:Number(p.units.toPrecision(13)),net:p.bought-p.sold}))
+ .filter(p=>p.bought>0||p.sold>0||Math.abs(p.units)>1e-10)
+ .sort((a,b)=>a.owner.localeCompare(b.owner)||a.asset.localeCompare(b.asset)||a.platform.localeCompare(b.platform));
+}
+function ownerValue(owner,date){
+ const all=data.values.filter(v=>v.owner===owner&&v.month===date),detail=all.filter(v=>v.asset&&v.platform);
+ const legacy=all.find(v=>!v.asset||!v.platform);
+ const active=positions(owner,date).filter(p=>p.asset&&p.platform&&p.units>1e-10);
+ const loose=positions(owner,date).some(p=>!p.asset||!p.platform);
+ if(detail.length){
+  const valuedKeys=new Set(detail.map(v=>positionKey(v.owner,v.asset,v.platform)));
+  const missing=active.filter(p=>!valuedKeys.has(p.key)).length+(loose?1:0);
+  const total=detail.reduce((a,v)=>a+toMXN(v),0);
+  const dollars=detail.every(v=>v.fx>0)?detail.reduce((a,v)=>a+(v.currency==='USD'?v.amount:v.amount/v.fx),0):null;
+  return {val:missing?null:total,partial:total,usd:missing?null:dollars,complete:missing===0,missing,source:'detail'};
+ }
+ if(legacy){return {val:toMXN(legacy),partial:toMXN(legacy),usd:legacy.fx>0?(legacy.currency==='USD'?legacy.amount:legacy.amount/legacy.fx):null,complete:true,missing:0,source:'legacy'};}
+ return {val:null,partial:null,usd:null,complete:false,missing:active.length+(loose?1:0),source:'none'};
+}
 function viewInfo(owner,date){
  const contributions=flowTotal(owner,date,'aporte'),withdrawals=flowTotal(owner,date,'retiro'),net=contributions-withdrawals;
- let val=null;
- if(owner==='both'){
-  const a=valuation('me',date),b=valuation('partner',date);
-  if(a&&b)val=toMXN(a)+toMXN(b);
- }else{const a=valuation(owner,date);if(a)val=toMXN(a)}
- const gain=val===null?null:val-net;
- const growth=val!==null&&net>0?gain/net*100:null;
- return {contributions,withdrawals,net,val,gain,growth};
+ const detail=owner==='both'?[ownerValue('me',date),ownerValue('partner',date)]:[ownerValue(owner,date)];
+ const isComplete=detail.every(v=>v.val!==null&&v.complete);
+ const partial=detail.some(v=>v.partial!==null)?detail.reduce((a,v)=>a+(v.partial??0),0):null;
+ const val=isComplete?detail.reduce((a,v)=>a+v.val,0):null;
+ const usdValue=isComplete&&detail.every(v=>v.usd!==null)?detail.reduce((a,v)=>a+v.usd,0):null;
+ const gain=val===null?null:val-net,growth=val!==null&&net>0?gain/net*100:null;
+ return {contributions,withdrawals,net,val,gain,growth,partial,usdValue,missing:detail.reduce((a,v)=>a+v.missing,0),complete:isComplete};
 }
-function valuationUSD(owner,date){const vals=owner==='both'?[valuation('me',date),valuation('partner',date)]:[valuation(owner,date)];if(vals.some(v=>!v||!(v.fx>0)))return null;return vals.reduce((sum,v)=>sum+(v.currency==='USD'?v.amount:v.amount/v.fx),0)}
+function valuationUSD(owner,date){return viewInfo(owner,date).usdValue}
 function setText(id,value){const el=$(id);if(el)el.textContent=value}
 function alertText(msg,cls=''){const p=document.createElement('div');p.className='alert-item '+cls;p.textContent=msg;return p}
 function drawSummary(){
@@ -166,7 +199,7 @@ function drawSummary(){
    ['Aportaciones acumuladas',mx(info.contributions)],
    ['Retiros acumulados',mx(info.withdrawals)],
    ['Capital neto aportado',mx(info.net)],
-   ['Cartera valorada',info.val===null?'Sin valoración':mx(info.val)],
+   ['Cartera valorada',info.val===null?(info.partial===null?'Sin valoración':'Parcial: '+mx(info.partial)):mx(info.val)],
    ['Equivalente USD',info.val===null?'—':usdAmount!==null?usd(usdAmount):'Falta TC histórico'],
    ['Balance simple',info.gain===null?'—':mx(info.gain)+' ('+percentage(info.growth)+')']
   ];
@@ -177,34 +210,57 @@ function drawSummary(){
    if(name==='Balance simple'&&info.gain!==null)strong.style.color=info.gain>=0?'var(--green)':'var(--red)';
    row.append(span,strong);body.append(row);
   }
-  if(owner==='both'&&!valuation('me',chosen)||owner==='both'&&!valuation('partner',chosen)){
-   const n=document.createElement('p');n.className='note';n.textContent='El valor conjunto solo aparece cuando ambos registran su valoración del mismo mes.';body.append(n)
+  if(owner==='both'&&(!ownerValue('me',chosen).complete||!ownerValue('partner',chosen).complete)){
+   const n=document.createElement('p');n.className='note';n.textContent='El valor conjunto requiere valoraciones completas de las posiciones de ambos en el mes consultado. Las cifras parciales no se presentan como patrimonio total.';body.append(n)
   }
   el.append(body);cards.append(el);
  }
  setText('#track-last-month',latest?'Último mes valorado: '+latest:'Todavía no hay valoraciones');
 }
+function drawPositions(){
+ const owner=$('#track-positions-owner')?.value||'both',rows=$('#track-position-rows');if(!rows)return;
+ const list=positions(owner,month);
+ rows.replaceChildren();
+ for(const p of list){
+  const v=p.asset&&p.platform?valuation(p.owner,month,p.asset,p.platform):null;
+  const columns=[ownerName[p.owner],p.asset||'Pendiente de clasificar',p.platform||'Sin plataforma',
+   p.asset?formatUnits(p.units):'—',mx(p.bought),mx(p.sold),mx(p.net),v?mx(toMXN(v)):'—',
+   !p.asset||!p.platform?'Clasifica el registro':v?'Valorado':'Sin valoración'];
+  const tr=document.createElement('tr');
+  columns.forEach((c,i)=>{const td=document.createElement('td');td.textContent=c;if(i>2&&i<8)td.className='num';tr.append(td)});
+  rows.append(tr);
+ }
+ if(!list.length){const tr=document.createElement('tr');const cell=document.createElement('td');cell.colSpan=9;cell.textContent='No hay operaciones registradas para este periodo.';tr.append(cell);rows.append(tr)}
+ const unlabeled=list.filter(p=>!p.asset||!p.platform).length;
+ setText('#track-position-note',unlabeled?unlabeled+' registro(s) anterior(es) necesitan activo, plataforma y unidades. Puedes editarlos en el historial sin perder sus importes originales.':'Los valores de mercado se introducen manualmente por activo y plataforma; el tipo de cambio USD/MXN conserva su fecha y fuente.');
+}
 function drawTables(){
  const tbody=$('#track-flow-rows');tbody.replaceChildren();
- const ordered=[...data.flows].sort((a,b)=>b.month.localeCompare(a.month)||b.id.localeCompare(a.id));
- if(!ordered.length){const tr=document.createElement('tr');tr.innerHTML='<td colspan="9" class="muted">Todavía no hay aportaciones registradas.</td>';tbody.append(tr)}
- for(const e of ordered.slice(0,140)){
+ const ordered=[...data.flows].sort((a,b)=>(b.date||b.month).localeCompare(a.date||a.month)||b.id.localeCompare(a.id));
+ if(!ordered.length){const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=12;td.textContent='Todavía no hay operaciones registradas.';tr.append(td);tbody.append(tr)}
+ for(const e of ordered.slice(0,160)){
   const tr=document.createElement('tr');
-  const values=[e.date||e.month+' (sin día)',ownerName[e.owner],e.kind==='aporte'?'Aporte':'Retiro',e.currency,e.currency==='USD'?usd(e.amount):mx(e.amount),mx(toMXN(e)),e.fx?e.fx.toFixed(4):'—',e.fxSource+' · '+(e.fxDate||'sin fecha')];
-  for(let i=0;i<values.length;i++){const td=document.createElement('td');td.textContent=values[i];if(i>=4)td.className='num';tr.append(td)}
-  const actions=document.createElement('td');
+  const values=[e.date||e.month+' (sin día)',ownerName[e.owner],e.asset||'Sin clasificar',e.platform||'—',
+  e.kind==='aporte'?'Compra':'Venta',e.units?formatUnits(e.units):'—',e.currency,
+  e.currency==='USD'?usd(e.amount):mx(e.amount),mx(toMXN(e)),e.fx?e.fx.toFixed(4):'—',
+  (e.fxSource||'Anterior')+' · '+(e.fxDate||'sin fecha')];
+  values.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if([5,7,8,9].includes(i))td.className='num';tr.append(td)});
+  const td=document.createElement('td');
   const edit=document.createElement('button');edit.type='button';edit.className='btn small';edit.textContent='Editar';edit.dataset.trackEdit=e.id;
   const del=document.createElement('button');del.type='button';del.className='btn small danger';del.textContent='Borrar';del.dataset.trackDelete=e.id;
-  actions.append(edit,document.createTextNode(' '),del);tr.append(actions);tbody.append(tr);
+  td.append(edit,document.createTextNode(' '),del);tr.append(td);tbody.append(tr);
  }
  const vbody=$('#track-value-rows');vbody.replaceChildren();
- const vals=[...data.values].sort((a,b)=>b.month.localeCompare(a.month)||a.owner.localeCompare(b.owner));
- if(!vals.length){const tr=document.createElement('tr');tr.innerHTML='<td colspan="8" class="muted">Sin valoraciones mensuales.</td>';vbody.append(tr)}
- for(const v of vals.slice(0,100)){
+ const vals=[...data.values].sort((a,b)=>(b.date||b.month).localeCompare(a.date||a.month)||a.owner.localeCompare(b.owner));
+ if(!vals.length){const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=10;td.textContent='Sin valoraciones mensuales.';tr.append(td);vbody.append(tr)}
+ for(const v of vals.slice(0,160)){
   const tr=document.createElement('tr');
-  const cells=[v.date||v.month+' (sin día)',ownerName[v.owner],v.currency==='USD'?usd(v.amount):mx(v.amount),v.currency==='USD'?mx(toMXN(v)):(v.fx>0?usd(v.amount/v.fx):'—'),mx(toMXN(v)),v.fx?v.fx.toFixed(4):'—',v.fxSource+' · '+(v.fxDate||'sin fecha')];
-  for(let i=0;i<cells.length;i++){const td=document.createElement('td');td.textContent=cells[i];if(i>=2)td.className='num';tr.append(td)}
-  const td=document.createElement('td'),del=document.createElement('button');del.type='button';del.className='btn small danger';del.dataset.valueDelete=v.owner+'|'+v.month;del.textContent='Borrar';td.append(del);tr.append(td);vbody.append(tr);
+  const columns=[v.date||v.month+' (sin día)',ownerName[v.owner],v.asset||'Valor total anterior',v.platform||'—',
+   v.currency==='USD'?usd(v.amount):mx(v.amount),v.currency==='USD'?mx(toMXN(v)):(v.fx>0?usd(v.amount/v.fx):'—'),
+   mx(toMXN(v)),v.fx?v.fx.toFixed(4):'—',(v.fxSource||'Anterior')+' · '+(v.fxDate||'sin fecha')];
+  columns.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i>=4&&i<=7)td.className='num';tr.append(td)});
+  const td=document.createElement('td'),del=document.createElement('button');
+  del.type='button';del.className='btn small danger';del.dataset.valueDelete=v.id;del.textContent='Borrar';td.append(del);tr.append(td);vbody.append(tr);
  }
 }
 function chart(){
@@ -241,7 +297,7 @@ function rules(){
  const badge=$('#track-alert-count');if(badge)badge.textContent=(out.querySelectorAll('.alert-item').length-(out.querySelector('.ok')?1:0))+' aviso(s)';
 }
 function render(){
- drawSummary();drawTables();chart();rules();
+ drawSummary();drawPositions();drawTables();chart();rules();
 }
 function prefValuation(){
  const owner=$('#track-value-owner').value,m=$('#track-value-month').value.slice(0,7);
