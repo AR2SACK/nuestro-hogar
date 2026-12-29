@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#112a3d">
+<meta name="description" content="Nuestro Hogar 2.1: aportaciones reales, retiros y balances históricos de carteras individuales y en pareja.">
+<title>Seguimiento de inversiones · Nuestro Hogar 2.1</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png">
+<style>
+:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#183044;background:#f4f7f9;--ink:#183044;--muted:#64778a;--line:#dfe7ed;--paper:#f4f7f9;--white:#fff;--teal:#0c8377;--green:#177966;--red:#b64f50}
+*{box-sizing:border-box}body{margin:0;min-width:320px}button,input,select{font:inherit}button{cursor:pointer}a{color:inherit}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #65baae;outline-offset:2px}
+nav{background:#112a3d;color:#fff;padding:14px max(16px,calc((100vw - 1120px)/2));display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+nav strong{font-size:15px}nav small{display:block;color:#b8cbd6;font-size:11px;margin-top:3px}
+nav a{color:white;text-decoration:none;background:#285268;border-radius:9px;padding:11px 14px;font-size:12px;font-weight:700}
+main{max-width:1150px;margin:auto;padding:24px 16px 55px}
+h1{font-size:clamp(26px,3.5vw,34px);letter-spacing:-.035em;margin:3px 0 8px}
+.subtitle,.card-desc,.note{font-size:12px;color:var(--muted);line-height:1.65}.subtitle{font-size:14px;margin:0 0 22px}.card-desc{margin:5px 0 0}
+.card{border-radius:14px;background:white;border:1px solid var(--line);padding:19px;margin-bottom:16px;min-width:0}
+.card-title{font-weight:800;letter-spacing:-.015em;margin:0;font-size:16px}
+.section-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:12px;font-weight:700}
+.input,.select{width:100%;min-width:0;min-height:43px;border:1px solid #d5dfe6;border-radius:9px;padding:9px 10px;background:#fff;color:var(--ink);font-size:15px}
+.field-grid,.cols-equal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.field-grid>.status-box{margin:0}
+.spaced{margin-top:16px}.note{margin:11px 0 0}.mini-row{display:flex;justify-content:space-between;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid var(--line);font-size:12px}.mini-row:last-child{border:0}.mini-row strong{text-align:right;font-variant-numeric:tabular-nums}
+.stat{padding:15px;min-width:0;min-height:108px;border:1px solid var(--line);border-radius:12px;background:#fbfcfd}
+.stat .label{color:var(--muted);font-size:12px;font-weight:650}
+.stat .value{font-size:clamp(18px,2.2vw,24px);font-weight:850;margin:8px 0 5px;overflow-wrap:anywhere}
+.stat .desc{font-size:11px;line-height:1.5;color:var(--muted)}
+.track-metrics,.track-owner-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.track-owner-card{border:1px solid var(--line);border-radius:12px;background:#fbfdfd;padding:13px;min-width:0}
+.track-owner-card h3{font-size:15px;margin:0 0 6px}
+.track-owner-body .mini-row{font-size:11px;gap:5px;flex-wrap:wrap}
+.track-owner-body .mini-row strong{overflow-wrap:anywhere}
+.track-form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.btn{border:1px solid var(--line);background:white;border-radius:9px;padding:10px 13px;font-size:12px;font-weight:750;min-height:42px;color:var(--ink)}
+.btn.primary{background:var(--teal);border-color:var(--teal);color:white}
+.btn.small{padding:6px 9px;min-height:33px;font-size:11px}.btn.danger{color:#a33a42}
+.data-actions{display:flex;gap:8px;flex-wrap:wrap}
+.table-wrap{overflow-x:auto;max-width:100%}.table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px}.table th,.table td{text-align:left;border-bottom:1px solid var(--line);padding:11px 9px}.table th{font-weight:700;font-size:11px;color:var(--muted)}.table td.num,.table th.num{text-align:right}
+.chart-container{min-height:210px;width:100%}.chart-container svg{display:block;width:100%;max-height:300px}.chart-legend{display:flex;gap:15px;flex-wrap:wrap;font-size:11px;color:var(--muted)}.chart-legend i{display:inline-block;width:23px;height:3px;vertical-align:3px;margin-right:5px}
+.status-box{background:#f0f6f8;border-radius:10px;padding:13px;font-size:12px;line-height:1.65;color:#365267}.alert-list{display:grid;gap:9px}.alert-item{padding:12px;border-radius:9px;background:#f5f9fa;border:1px solid var(--line);font-size:12px;line-height:1.6}.alert-item.bad{background:#fbeaea}.alert-item.ok{background:#e5f6eb}
+.pill{border-radius:999px;background:#e5edf1;color:#4d6476;padding:7px 10px;font-size:11px;font-weight:800}
+.check{accent-color:var(--teal);width:18px;height:18px;vertical-align:middle}
+@media(max-width:910px){.track-owner-grid{grid-template-columns:1fr}.track-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cols-equal{grid-template-columns:1fr}}
+@media(max-width:570px){main{padding:16px 12px 36px}.card{padding:14px}.field-grid{grid-template-columns:1fr}.track-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.track-metrics>.stat:last-child{grid-column:1/-1}.track-metrics .stat .value{font-size:19px}.track-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.table{font-size:11px}nav{padding:11px 12px}}
+</style>
+</head>
+<body>
+<nav><div><strong>⌂ Nuestro Hogar 2.1</strong><small>Registro mensual y balance real de inversiones</small></div><a href="./index.html">← Volver al presupuesto</a></nav>
+<main>
+<h1>Seguimiento de inversiones</h1><p class="subtitle">Registra únicamente aportaciones y valoraciones mensuales. Consulta el capital invertido y compara su valor actual en MXN y USD; tus escenarios de presupuesto permanecen intactos.</p>
+<section id="view-seguimiento">
+<div class="card">
+<div class="section-head"><div><h2 class="card-title">Consulta mensual</h2><p class="card-desc">Selecciona un mes para analizar aportaciones, retiros y balances.</p></div><label class="field">Mes de consulta<input id="track-month" class="input" type="month"></label></div>
+<div class="track-metrics spaced">
+<div class="stat"><div class="label">Aportaciones del mes</div><div id="track-month-contrib" class="value">—</div><div id="track-month-status" class="desc">—</div></div>
+<div class="stat"><div class="label">Inversión mensual planificada</div><div id="track-planned" class="value">—</div><div class="desc">Escenario activo, sin descontar dos veces</div></div>
+<div class="stat"><div class="label">Retiros del mes</div><div id="track-month-withdrawn" class="value">—</div><div class="desc">Se restan del capital neto</div></div>
+</div>
+<div class="field-grid spaced"><label class="field">Tipo de cambio de consulta, MXN por USD<input class="input" type="number" id="track-fx" min="0" max="1000" step=".0001" placeholder="Ej. 20.00"></label><div class="status-box">Para cada movimiento en USD se guarda el tipo de cambio del registro. El tipo de cambio de consulta convierte el valor actual, sin alterar las aportaciones históricas.</div></div>
+</div>
+<div class="card"><div class="section-head"><h2 class="card-title">Carteras individuales y conjunto</h2><span id="track-last-month" class="pill">Sin valoraciones</span></div><div id="track-owner-cards" class="track-owner-grid spaced"></div><p class="note">El balance es el valor registrado menos el capital neto aportado. No es rentabilidad anualizada; puede incluir efectos del tipo de cambio. Si registras valoraciones pasadas, consulta el mes correspondiente para verlas.</p></div>
+<div class="cols-equal">
+<div class="card"><h2 class="card-title">Registrar aportación o retiro</h2><p class="card-desc">Una captura por aportación. Permite editar o borrar errores.</p>
+<form id="track-flow-form"><div class="track-form-grid spaced">
+<label class="field">Mes<input id="track-flow-month" class="input" type="month" required></label>
+<label class="field">Persona<select id="track-flow-owner" class="select"><option value="me">Tú</option><option value="partner">Tu pareja</option></select></label>
+<label class="field">Movimiento<select id="track-flow-kind" class="select"><option value="aporte">Aportación</option><option value="retiro">Retiro</option></select></label>
+<label class="field">Moneda<select id="track-flow-currency" class="select"><option value="MXN">MXN</option><option value="USD">USD</option></select></label>
+<label class="field">Importe<input id="track-flow-amount" class="input" type="number" min=".01" max="1000000000" step=".01" required placeholder="0.00"></label>
+<label class="field">Tipo de cambio de ese mes<input id="track-flow-fx" class="input" type="number" min="0" max="1000" step=".0001" placeholder="MXN por USD"></label>
+</div><div class="data-actions spaced"><button id="track-flow-submit" class="btn primary" type="submit">Guardar movimiento</button><button id="track-flow-cancel" class="btn" type="button" hidden>Cancelar edición</button></div></form>
+</div>
+<div class="card"><h2 class="card-title">Registrar valor de cartera</h2><p class="card-desc">Una valoración mensual por persona. Cada nuevo registro del mismo mes sustituye al anterior.</p>
+<form id="track-value-form"><div class="track-form-grid spaced">
+<label class="field">Mes<input id="track-value-month" class="input" type="month" required></label>
+<label class="field">Persona<select id="track-value-owner" class="select"><option value="me">Tú</option><option value="partner">Tu pareja</option></select></label>
+<label class="field">Moneda<select id="track-value-currency" class="select"><option value="MXN">MXN</option><option value="USD">USD</option></select></label>
+<label class="field">Valor declarado<input id="track-value-amount" class="input" type="number" min="0" max="1000000000" step=".01" required placeholder="0.00"></label>
+<label class="field">Tipo de cambio de valoración<input id="track-value-fx" class="input" type="number" min="0" max="1000" step=".0001" placeholder="MXN por USD"></label>
+</div><div class="data-actions spaced"><button id="track-value-submit" class="btn primary" type="submit">Guardar valoración</button></div></form>
+<p class="note">Para declarar USD se necesita el tipo de cambio MXN/USD. No se conectan bolsas ni exchanges; usa el valor real que consultes en tus cuentas.</p></div>
+</div>
+<div class="card"><div class="section-head"><div><h2 class="card-title">Evolución histórica</h2><p class="card-desc">Comparación entre capital neto aportado y valor declarado de la cartera.</p></div><label class="field">Mostrar<select id="track-chart-owner" class="select"><option value="both">Conjunto</option><option value="me">Tú</option><option value="partner">Tu pareja</option></select></label></div><div class="chart-container spaced" id="track-chart"></div><div class="chart-legend"><span><i style="background:#568bad"></i>Capital neto aportado</span><span><i style="background:#0c8377"></i>Valor de cartera</span></div><p class="note" id="track-chart-description"></p></div>
+<div class="cols-equal">
+<div class="card"><h2 class="card-title">Historial de aportaciones</h2><div class="table-wrap spaced"><table class="table"><thead><tr><th>Mes</th><th>Persona</th><th>Tipo</th><th>Moneda</th><th class="num">Importe</th><th class="num">Equiv. MXN</th><th>Acción</th></tr></thead><tbody id="track-flow-rows"></tbody></table></div></div>
+<div class="card"><h2 class="card-title">Historial de valoraciones</h2><div class="table-wrap spaced"><table class="table"><thead><tr><th>Mes</th><th>Persona</th><th class="num">Original</th><th class="num">Equiv. USD</th><th class="num">Equiv. MXN</th><th>Acción</th></tr></thead><tbody id="track-value-rows"></tbody></table></div></div>
+</div>
+<div class="card"><div class="section-head"><h2 class="card-title">Alertas del seguimiento</h2><span id="track-alert-count" class="pill">0 avisos</span></div>
+<div class="track-form-grid spaced">
+<label class="field"><span><input id="track-rule-loss" class="check" type="checkbox"> Pérdida sobre capital (%)</span><input id="track-limit-loss" class="input" type="number" min="0" max="100" step=".5"></label>
+<label class="field"><span><input id="track-rule-goal" class="check" type="checkbox"> Meta de cartera (MXN)</span><input id="track-limit-goal" class="input" type="number" min="0" max="1000000000" step="1000"></label>
+<label class="field"><span><input id="track-rule-compliance" class="check" type="checkbox"> Mínimo aportado (%)</span><input id="track-limit-compliance" class="input" type="number" min="0" max="100" step="5"></label>
+</div><div id="track-rule-messages" class="alert-list spaced"></div><p class="note">Las alertas se calculan cuando abres la aplicación y cambias datos; no son notificaciones bursátiles en vivo.</p></div>
+<div class="card"><h2 class="card-title">Guardado y respaldos</h2><p class="note">Este historial se conserva localmente en el navegador. En «Mis datos» del presupuesto puedes exportar un JSON que incluye también tu seguimiento. No hay sincronización automática entre dispositivos.</p><p class="note" id="track-storage-status"></p><a href="./index.html" class="btn" style="display:inline-block;text-decoration:none;margin-top:12px">← Volver al presupuesto y respaldos</a></div>
+</section>
+</main>
+<script src="./seguimiento.js" defer></script>
+</body></html>
