@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#112a3d">
-<meta name="description" content="Nuestro Hogar 2.1: aportaciones reales, retiros y balances históricos de carteras individuales y en pareja.">
-<title>Seguimiento de inversiones · Nuestro Hogar 2.1</title>
+<meta name="description" content="Nuestro Hogar 2.2: aportaciones reales, retiros y balances históricos de carteras individuales y en pareja.">
+<title>Seguimiento de inversiones · Nuestro Hogar 2.2</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/icon-192.png">
 <style>
@@ -49,7 +49,7 @@ h1{font-size:clamp(26px,3.5vw,34px);letter-spacing:-.035em;margin:3px 0 8px}
 </style>
 </head>
 <body>
-<nav><div><strong>⌂ Nuestro Hogar 2.1</strong><small>Registro mensual y balance real de inversiones</small></div><a href="./index.html">← Volver al presupuesto</a></nav>
+<nav><div><strong>⌂ Nuestro Hogar 2.2</strong><small>Registro mensual y balance real de inversiones</small></div><a href="./index.html">← Volver al presupuesto</a></nav>
 <main>
 <h1>Seguimiento de inversiones</h1><p class="subtitle">Registra únicamente aportaciones y valoraciones mensuales. Consulta el capital invertido y compara su valor actual en MXN y USD; tus escenarios de presupuesto permanecen intactos.</p>
 <section id="view-seguimiento">
@@ -60,34 +60,34 @@ h1{font-size:clamp(26px,3.5vw,34px);letter-spacing:-.035em;margin:3px 0 8px}
 <div class="stat"><div class="label">Inversión mensual planificada</div><div id="track-planned" class="value">—</div><div class="desc">Escenario activo, sin descontar dos veces</div></div>
 <div class="stat"><div class="label">Retiros del mes</div><div id="track-month-withdrawn" class="value">—</div><div class="desc">Se restan del capital neto</div></div>
 </div>
-<div class="field-grid spaced"><label class="field">Tipo de cambio de consulta, MXN por USD<input class="input" type="number" id="track-fx" min="0" max="1000" step=".0001" placeholder="Ej. 20.00"></label><div class="status-box">Para cada movimiento en USD se guarda el tipo de cambio del registro. El tipo de cambio de consulta convierte el valor actual, sin alterar las aportaciones históricas.</div></div>
+<div class="field-grid spaced"><label class="field">Tipo de cambio USD/MXN de referencia<input class="input" type="number" id="track-fx" readonly step=".0001" placeholder="Consultando…"><small id="track-fx-status">Conectando a fuente online…</small><button type="button" class="btn small" id="track-fx-refresh">↻ Actualizar tipo de cambio</button></label><div class="status-box">Cotización de referencia online, no precio bancario de compra/venta. Cada movimiento y valoración conserva el tipo de cambio aplicado, la fecha de la tasa y la fuente. En días no hábiles puede corresponder al último día con datos.</div></div>
 </div>
 <div class="card"><div class="section-head"><h2 class="card-title">Carteras individuales y conjunto</h2><span id="track-last-month" class="pill">Sin valoraciones</span></div><div id="track-owner-cards" class="track-owner-grid spaced"></div><p class="note">El balance es el valor registrado menos el capital neto aportado. No es rentabilidad anualizada; puede incluir efectos del tipo de cambio. Si registras valoraciones pasadas, consulta el mes correspondiente para verlas.</p></div>
 <div class="cols-equal">
 <div class="card"><h2 class="card-title">Registrar aportación o retiro</h2><p class="card-desc">Una captura por aportación. Permite editar o borrar errores.</p>
 <form id="track-flow-form"><div class="track-form-grid spaced">
-<label class="field">Mes<input id="track-flow-month" class="input" type="month" required></label>
+<label class="field">Fecha de aportación<input id="track-flow-month" class="input" type="date" required></label>
 <label class="field">Persona<select id="track-flow-owner" class="select"><option value="me">Tú</option><option value="partner">Tu pareja</option></select></label>
 <label class="field">Movimiento<select id="track-flow-kind" class="select"><option value="aporte">Aportación</option><option value="retiro">Retiro</option></select></label>
 <label class="field">Moneda<select id="track-flow-currency" class="select"><option value="MXN">MXN</option><option value="USD">USD</option></select></label>
 <label class="field">Importe<input id="track-flow-amount" class="input" type="number" min=".01" max="1000000000" step=".01" required placeholder="0.00"></label>
-<label class="field">Tipo de cambio de ese mes<input id="track-flow-fx" class="input" type="number" min="0" max="1000" step=".0001" placeholder="MXN por USD"></label>
+<label class="field">Tipo de cambio del día<input id="track-flow-fx" class="input" type="number" min="0" max="1000" step=".0001" placeholder="Automático o manual"><small id="track-flow-fx-status">Consulta automática al elegir fecha. Si falla, escribe la tasa manualmente.</small></label>
 </div><div class="data-actions spaced"><button id="track-flow-submit" class="btn primary" type="submit">Guardar movimiento</button><button id="track-flow-cancel" class="btn" type="button" hidden>Cancelar edición</button></div></form>
 </div>
 <div class="card"><h2 class="card-title">Registrar valor de cartera</h2><p class="card-desc">Una valoración mensual por persona. Cada nuevo registro del mismo mes sustituye al anterior.</p>
 <form id="track-value-form"><div class="track-form-grid spaced">
-<label class="field">Mes<input id="track-value-month" class="input" type="month" required></label>
+<label class="field">Fecha de valoración<input id="track-value-month" class="input" type="date" required></label>
 <label class="field">Persona<select id="track-value-owner" class="select"><option value="me">Tú</option><option value="partner">Tu pareja</option></select></label>
 <label class="field">Moneda<select id="track-value-currency" class="select"><option value="MXN">MXN</option><option value="USD">USD</option></select></label>
 <label class="field">Valor declarado<input id="track-value-amount" class="input" type="number" min="0" max="1000000000" step=".01" required placeholder="0.00"></label>
-<label class="field">Tipo de cambio de valoración<input id="track-value-fx" class="input" type="number" min="0" max="1000" step=".0001" placeholder="MXN por USD"></label>
+<label class="field">Tipo de cambio de valoración<input id="track-value-fx" class="input" type="number" min="0" max="1000" step=".0001" placeholder="Automático o manual"><small id="track-value-fx-status">Se registra la tasa y fecha de referencia del día seleccionado.</small></label>
 </div><div class="data-actions spaced"><button id="track-value-submit" class="btn primary" type="submit">Guardar valoración</button></div></form>
 <p class="note">Para declarar USD se necesita el tipo de cambio MXN/USD. No se conectan bolsas ni exchanges; usa el valor real que consultes en tus cuentas.</p></div>
 </div>
 <div class="card"><div class="section-head"><div><h2 class="card-title">Evolución histórica</h2><p class="card-desc">Comparación entre capital neto aportado y valor declarado de la cartera.</p></div><label class="field">Mostrar<select id="track-chart-owner" class="select"><option value="both">Conjunto</option><option value="me">Tú</option><option value="partner">Tu pareja</option></select></label></div><div class="chart-container spaced" id="track-chart"></div><div class="chart-legend"><span><i style="background:#568bad"></i>Capital neto aportado</span><span><i style="background:#0c8377"></i>Valor de cartera</span></div><p class="note" id="track-chart-description"></p></div>
 <div class="cols-equal">
-<div class="card"><h2 class="card-title">Historial de aportaciones</h2><div class="table-wrap spaced"><table class="table"><thead><tr><th>Mes</th><th>Persona</th><th>Tipo</th><th>Moneda</th><th class="num">Importe</th><th class="num">Equiv. MXN</th><th>Acción</th></tr></thead><tbody id="track-flow-rows"></tbody></table></div></div>
-<div class="card"><h2 class="card-title">Historial de valoraciones</h2><div class="table-wrap spaced"><table class="table"><thead><tr><th>Mes</th><th>Persona</th><th class="num">Original</th><th class="num">Equiv. USD</th><th class="num">Equiv. MXN</th><th>Acción</th></tr></thead><tbody id="track-value-rows"></tbody></table></div></div>
+<div class="card"><h2 class="card-title">Historial de aportaciones</h2><div class="table-wrap spaced"><table class="table"><thead><tr><th>Mes</th><th>Persona</th><th>Tipo</th><th>Moneda</th><th class="num">Importe</th><th class="num">Equiv. MXN</th><th>TC guardado</th><th>Fuente y fecha TC</th><th>Acción</th></tr></thead><tbody id="track-flow-rows"></tbody></table></div></div>
+<div class="card"><h2 class="card-title">Historial de valoraciones</h2><div class="table-wrap spaced"><table class="table"><thead><tr><th>Mes</th><th>Persona</th><th class="num">Original</th><th class="num">Equiv. USD</th><th class="num">Equiv. MXN</th><th>TC guardado</th><th>Fuente y fecha TC</th><th>Acción</th></tr></thead><tbody id="track-value-rows"></tbody></table></div></div>
 </div>
 <div class="card"><div class="section-head"><h2 class="card-title">Alertas del seguimiento</h2><span id="track-alert-count" class="pill">0 avisos</span></div>
 <div class="track-form-grid spaced">
@@ -95,7 +95,7 @@ h1{font-size:clamp(26px,3.5vw,34px);letter-spacing:-.035em;margin:3px 0 8px}
 <label class="field"><span><input id="track-rule-goal" class="check" type="checkbox"> Meta de cartera (MXN)</span><input id="track-limit-goal" class="input" type="number" min="0" max="1000000000" step="1000"></label>
 <label class="field"><span><input id="track-rule-compliance" class="check" type="checkbox"> Mínimo aportado (%)</span><input id="track-limit-compliance" class="input" type="number" min="0" max="100" step="5"></label>
 </div><div id="track-rule-messages" class="alert-list spaced"></div><p class="note">Las alertas se calculan cuando abres la aplicación y cambias datos; no son notificaciones bursátiles en vivo.</p></div>
-<div class="card"><h2 class="card-title">Guardado y respaldos</h2><p class="note">Este historial se conserva localmente en el navegador. En «Mis datos» del presupuesto puedes exportar un JSON que incluye también tu seguimiento. No hay sincronización automática entre dispositivos.</p><p class="note" id="track-storage-status"></p><a href="./index.html" class="btn" style="display:inline-block;text-decoration:none;margin-top:12px">← Volver al presupuesto y respaldos</a></div>
+<div class="card"><h2 class="card-title">Guardado y respaldos</h2><p class="note">La tasa online proviene de Frankfurter y corresponde a datos de referencia diarios; guarda el tipo de cambio usado para cada registro y su fecha publicada. Se permite capturarla manualmente cuando no hay conexión.</p><p class="note">Este historial se conserva localmente en el navegador. En «Mis datos» del presupuesto puedes exportar un JSON que incluye también tu seguimiento. No hay sincronización automática entre dispositivos.</p><p class="note" id="track-storage-status"></p><a href="./index.html" class="btn" style="display:inline-block;text-decoration:none;margin-top:12px">← Volver al presupuesto y respaldos</a></div>
 </section>
 </main>
 <script src="./seguimiento.js" defer></script>
