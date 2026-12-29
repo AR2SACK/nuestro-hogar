@@ -234,6 +234,32 @@ function drawPositions(){
  const unlabeled=list.filter(p=>!p.asset||!p.platform).length;
  setText('#track-position-note',unlabeled?unlabeled+' registro(s) anterior(es) necesitan activo, plataforma y unidades. Puedes editarlos en el historial sin perder sus importes originales.':'Los valores de mercado se introducen manualmente por activo y plataforma; el tipo de cambio USD/MXN conserva su fecha y fuente.');
 }
+function drawAssetTotals(){
+ const holder=$('#track-asset-totals');if(!holder)return;
+ holder.replaceChildren();
+ const groups=new Map();
+ for(const p of positions('both',month)){
+  if(!p.asset)continue;
+  if(!groups.has(p.asset))groups.set(p.asset,{asset:p.asset,platforms:new Set(),units:0,bought:0,sold:0,value:0,missing:0,hasValue:false});
+  const q=groups.get(p.asset);
+  q.platforms.add(p.platform||'Sin clasificar');
+  q.units+=p.units;q.bought+=p.bought;q.sold+=p.sold;
+  const v=valuation(p.owner,month,p.asset,p.platform);
+  if(v){q.value+=toMXN(v);q.hasValue=true}
+  else if(p.units>1e-10)q.missing++;
+ }
+ if(!groups.size){
+  const tr=document.createElement('tr'),td=document.createElement('td');
+  td.colSpan=7;td.textContent='Sin activos clasificados por el momento.';tr.append(td);holder.append(tr);return;
+ }
+ for(const v of [...groups.values()].sort((a,b)=>a.asset.localeCompare(b.asset))){
+  const tr=document.createElement('tr');
+  const vals=[v.asset,[...v.platforms].filter(Boolean).join(', '),formatUnits(Number(v.units.toPrecision(12))),mx(v.bought),mx(v.sold),mx(v.bought-v.sold),
+    v.missing?'Parcial: '+mx(v.value):v.hasValue?mx(v.value):'Sin valoración'];
+  vals.forEach((value,i)=>{const td=document.createElement('td');td.textContent=value;if(i>=2)td.className='num';tr.append(td)});
+  holder.append(tr);
+ }
+}
 function drawTables(){
  const tbody=$('#track-flow-rows');tbody.replaceChildren();
  const ordered=[...data.flows].sort((a,b)=>(b.date||b.month).localeCompare(a.date||a.month)||b.id.localeCompare(a.id));
@@ -297,7 +323,7 @@ function rules(){
  const badge=$('#track-alert-count');if(badge)badge.textContent=(out.querySelectorAll('.alert-item').length-(out.querySelector('.ok')?1:0))+' aviso(s)';
 }
 function render(){
- drawSummary();drawPositions();drawTables();chart();rules();
+ drawSummary();drawPositions();drawAssetTotals();drawTables();chart();rules();
  const assets=$('#track-assets'),platforms=$('#track-platforms');
  if(assets){
   const choices=[...new Set(['BTC','ETH','CETES','VOO',...data.flows.map(x=>x.asset),...data.values.map(x=>x.asset)].filter(Boolean))].slice(0,90);
