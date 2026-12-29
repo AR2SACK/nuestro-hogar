@@ -19,26 +19,64 @@ const nowMonth=()=>dateNow().slice(0,7);
 const validDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&!Number.isNaN(Date.parse(d))&&new Date(d+'T12:00:00').toISOString().slice(0,10)===d;
 const fxCache=new Map(),fxMeta={flow:null,value:null};
 const fxStatus=(type,msg)=>{const el=document.querySelector(type==='current'?'#track-fx-status':'#track-'+type+'-fx-status');if(el)el.textContent=msg};
+async function fetchFXProvider(date){
+ const query=encodeURIComponent(date);
+ const urls=[
+  {source:'Frankfurter v2',url:'https://api.frankfurter.dev/v2/rate/usd/mxn?date='+query},
+  {source:'Frankfurter v1',url:'https://api.frankfurter.dev/v1/'+query+'?base=USD&symbols=MXN'}
+ ];
+ const failures=[];
+ for(const p of urls){
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),10000);
+  try{
+   const response=await fetch(p.url,{cache:'no-store',signal:controller.signal,headers:{Accept:'application/json'}});
+   if(!response.ok)throw new Error('HTTP '+response.status);
+   const v=await response.json();
+   const val=p.source==='Frankfurter v1'?v?.rates?.MXN:v?.rate;
+   const sourceDate=v?.date;
+   if(!Number.isFinite(+val)||+val<=0||!validDate(sourceDate))throw new Error('respuesta sin tasa o fecha');
+   // La fecha observada puede ser anterior a la solicitada por días no hábiles.
+   // Nunca etiquetar un dato futuro como histórico del día seleccionado.
+   if(sourceDate>date)throw new Error('fecha de observación posterior a '+date);
+   return {fx:+val,fxDate:sourceDate,fxSource:p.source};
+  }catch(err){failures.push(p.source+': '+(err?.message||'error'))}
+  finally{clearTimeout(timeout)}
+ }
+ throw new Error(failures.join(' · '));
+}
+let fxLastSuccess=0;
 async function refreshFX(date,type){
- const field=document.querySelector(type==='current'?'#track-fx':'#track-'+type+'-fx'),dateField=type==='current'?null:document.querySelector('#track-'+type+'-month');
- if(!field||!validDate(date)||date>dateNow()){fxStatus(type,'Elige una fecha válida, hasta hoy.');return}
+ const field=document.querySelector(type==='current'?'#track-fx':'#track-'+type+'-fx');
+ const dateField=type==='current'?null:document.querySelector('#track-'+type+'-month');
+ if(!field||!validDate(date)||date>dateNow()){
+  fxStatus(type,'Selecciona una fecha válida, hasta hoy.');return;
+ }
  if(type!=='current'){field.value='';fxMeta[type]=null}
- fxStatus(type,'Consultando tipo de cambio online…');
+ fxStatus(type,'Consultando el tipo de cambio USD/MXN online para '+date+'…');
  try{
   let req=fxCache.get(date);
-  if(!req){req=fetch('https://api.frankfurter.dev/v2/rate/usd/mxn'+(date===dateNow()?'':'?date='+date),{cache:'no-store'}).then(async response=>{if(!response.ok)throw Error('HTTP '+response.status);return response.json()}).then(v=>{if(!Number.isFinite(+v.rate)||+v.rate<=0||!validDate(v.date)||v.date>date)throw Error('Datos inválidos');return {fx:+v.rate,fxDate:v.date,fxSource:'Frankfurter'}});fxCache.set(date,req)}
-  const rate=await req;
-  if(dateField&&dateField.value!==date)return;
-  field.value=rate.fx.toFixed(4);
-  if(type==='current'){data.rate=rate.fx;data.rateDate=rate.fxDate;try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
-  else fxMeta[type]=rate;
-  fxStatus(type,rate.fx.toFixed(4)+' MXN/USD · Frankfurter · fecha de publicación '+rate.fxDate+'.');
- }catch(e){fxCache.delete(date);fxStatus(type,'No disponible. Introduce manualmente la tasa del día para guardar el registro.')}
+  if(!req){req=fetchFXProvider(date);fxCache.set(date,req)}
+  const item=await req;
+  if(dateField?.value!==undefined && dateField.value!==date)return;
+  field.value=item.fx.toFixed(4);
+  if(type==='current'){
+   data.rate=item.fx;data.rateDate=item.fxDate;fxLastSuccess=Date.now();
+   try{localStorage.setItem(KEY,JSON.stringify(data))}catch(err){}
+  }else fxMeta[type]=item;
+  fxStatus(type,'Actualizado: 1 USD = '+item.fx.toFixed(4)+' MXN · '+item.fxSource+' · fecha de tasa: '+item.fxDate+'.');
+ }catch(err){
+  fxCache.delete(date);
+  if(type==='current'&&data.rate>0){
+   field.value=data.rate.toFixed(4);
+   fxStatus(type,'Sin actualización online. Última tasa guardada: '+data.rate.toFixed(4)+' ('+(data.rateDate||'fecha desconocida')+').');
+  }else fxStatus(type,'No se obtuvo la tasa online. Puedes introducirla manualmente. Detalle: '+(err?.message||'consulta fallida').slice(0,160));
+ }
 }
 function fxSnapshot(type,input,date){
  const fx=Number(input);if(!Number.isFinite(fx)||fx<=0||fx>1000)return null;
  const meta=fxMeta[type],same=meta&&Math.abs(meta.fx-fx)<.000051;
- return {fx,fxDate:same?meta.fxDate:date,fxSource:same?'Frankfurter':'Manual',capturedAt:new Date().toISOString()};
+ return {fx,fxDate:same?meta.fxDate:date,fxSource:same?(meta.fxSource||'Frankfurter'):'Manual',capturedAt:new Date().toISOString()};
 }
 
 const validMonth=m=>typeof m==='string'&&/^(19|20|21)\d\d-(0[1-9]|1[0-2])$/.test(m);
@@ -209,7 +247,7 @@ function prefValuation(){
  const owner=$('#track-value-owner').value,m=$('#track-value-month').value.slice(0,7);
  const old=valuation(owner,m);
  const el=$('#track-value-amount');
- if(old){if(old.date)$('#track-value-month').value=old.date;$('#track-value-currency').value=old.currency;el.value=old.amount;$('#track-value-fx').value=old.fx||'';fxMeta.value=old.fxSource==='Frankfurter'?{fx:old.fx,fxDate:old.fxDate}:null;fxStatus('value','TC histórico: '+(old.fx||0).toFixed(4)+' · '+old.fxSource+' · '+(old.fxDate||'sin fecha'));setText('#track-value-submit','Actualizar valoración');}
+ if(old){if(old.date)$('#track-value-month').value=old.date;$('#track-value-currency').value=old.currency;el.value=old.amount;$('#track-value-fx').value=old.fx||'';fxMeta.value=String(old.fxSource||'').startsWith('Frankfurter')?{fx:old.fx,fxDate:old.fxDate,fxSource:old.fxSource}:null;fxStatus('value','TC histórico: '+(old.fx||0).toFixed(4)+' · '+old.fxSource+' · '+(old.fxDate||'sin fecha'));setText('#track-value-submit','Actualizar valoración');}
  else{el.value='';$('#track-value-fx').value='';setText('#track-value-submit','Guardar valoración');refreshFX($('#track-value-month').value,'value')}
 }
 function clearFlow(){
@@ -228,6 +266,7 @@ $('#track-flow-fx').value=data.rate||'';
 $('#track-value-fx').value='';
 $('#track-month').addEventListener('change',e=>{if(validMonth(e.target.value)){month=e.target.value;render()}});
 $('#track-fx-refresh').addEventListener('click',()=>{fxCache.delete(dateNow());refreshFX(dateNow(),'current')});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-fxLastSuccess>60*60*1000){fxCache.delete(dateNow());refreshFX(dateNow(),'current')}});
 $('#track-flow-month').addEventListener('change',e=>refreshFX(e.target.value,'flow'));
 $('#track-value-month').addEventListener('change',prefValuation);
 for(const type of ['flow','value'])$('#track-'+type+'-fx').addEventListener('input',()=>{fxMeta[type]=null;fxStatus(type,'Tasa editada manualmente; se guardará con esa indicación.')});
@@ -269,7 +308,7 @@ document.addEventListener('click',e=>{
  const el=e.target.closest('button');if(!el)return;
  if(el.dataset.trackEdit){
   const v=data.flows.find(x=>x.id===el.dataset.trackEdit);if(!v)return;
-  editFlowId=v.id;$('#track-flow-month').value=v.date||'';fxMeta.flow=v.fxSource==='Frankfurter'?{fx:v.fx,fxDate:v.fxDate}:null;fxStatus('flow','TC histórico: '+(v.fx||0).toFixed(4)+' · '+v.fxSource+' · '+(v.fxDate||'sin fecha'));$('#track-flow-owner').value=v.owner;$('#track-flow-kind').value=v.kind;$('#track-flow-currency').value=v.currency;$('#track-flow-amount').value=v.amount;$('#track-flow-fx').value=v.fx||'';
+  editFlowId=v.id;$('#track-flow-month').value=v.date||'';fxMeta.flow=String(v.fxSource||'').startsWith('Frankfurter')?{fx:v.fx,fxDate:v.fxDate,fxSource:v.fxSource}:null;fxStatus('flow','TC histórico: '+(v.fx||0).toFixed(4)+' · '+v.fxSource+' · '+(v.fxDate||'sin fecha'));$('#track-flow-owner').value=v.owner;$('#track-flow-kind').value=v.kind;$('#track-flow-currency').value=v.currency;$('#track-flow-amount').value=v.amount;$('#track-flow-fx').value=v.fx||'';
   setText('#track-flow-submit','Guardar cambios');$('#track-flow-cancel').hidden=false;
   $('#track-flow-form').scrollIntoView({behavior:'smooth',block:'center'});return
  }
