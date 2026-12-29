@@ -1,10 +1,18 @@
-# Nuestro Hogar 2.0
+# Nuestro Hogar 2.1
 
 Calculadora web de finanzas en pareja: presupuesto, ingresos, gastos individuales y compartidos, simulación de inversiones, alertas, comparador de escenarios y costos de mudanza.
 
 ## Acceso
 
 Sitio de GitHub Pages (cuando esté disponible): https://ar2sack.github.io/nuestro-hogar/
+
+## Seguimiento de inversiones (2.1)
+
+- Abre `Seguimiento` desde la navegación: [registro de carteras](https://ar2sack.github.io/nuestro-hogar/seguimiento.html).
+- Registra aportaciones y retiros mensuales para cada integrante, en MXN o USD.
+- Guarda una valoración de cartera por persona y mes; compara capital neto aportado y valor actual, en ambas divisas con un tipo de cambio indicado.
+- Los datos de seguimiento son reales y están separados de los escenarios hipotéticos; las aportaciones registradas no se descuentan de nuevo del presupuesto.
+- El respaldo JSON desde Mis datos incluye presupuestos y seguimiento. No hay sincronización automática ni cotizaciones en vivo.
 
 ## Funciones
 
