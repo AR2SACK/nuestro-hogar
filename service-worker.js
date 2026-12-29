@@ -1,6 +1,6 @@
-// Nuestro Hogar 2.0: assets locales para uso sin conexión.
-const CACHE = 'nuestro-hogar-2-cache-v1';
-const FILES = ['./','./index.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png'];
+// Nuestro Hogar 2.1: assets locales para uso sin conexión.
+const CACHE = 'nuestro-hogar-21-cache-v1';
+const FILES = ['./','./index.html','./seguimiento.html','./seguimiento.js','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
 });
