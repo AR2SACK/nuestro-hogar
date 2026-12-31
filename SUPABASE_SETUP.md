@@ -104,3 +104,17 @@ Para que la web tenga un hogar real seguirán siendo necesarios, una vez aplicad
 Si ya está seleccionado el repositorio `AR2SACK/nuestro-hogar`, el directorio `.`, la rama `main` y la opción **Deploy to production**, pulsa **Save changes**. El siguiente commit en la rama principal inicia el proceso de despliegue. Confirma en el proyecto de Supabase que figure la migración `20261230000000_init_private_household` como aplicada. Si se muestra error de migración, revisa el registro del despliegue antes de intentar ejecutar el mismo SQL desde SQL Editor.
 
 Este proyecto almacena únicamente el esquema en GitHub, nunca credenciales privadas de la base. La página seguirá en modo local hasta completar después la autorización de usuarios y el archivo `cloud-config.js`.
+
+## Alta guiada del primer propietario
+
+Después de comprobar RLS en **Database → Policies**:
+
+1. En **Authentication → URL Configuration**, configura Site URL y Redirect URLs exactamente como se indican arriba.
+2. En **Authentication → Email Templates → Magic link**, asegúrate de que el mensaje pueda enviar el código de un solo uso `{{ .Token }}`. El acceso implementado en `cloud-sync.js` utiliza OTP y `shouldCreateUser: false`.
+3. En **Authentication → Users → Add user → Send invitation**, invita la dirección de correo del propietario. No se debe pegar la contraseña en GitHub ni compartirla con terceros.
+4. Cuando el usuario aparezca en la lista, abre el SQL Editor y ejecuta **una copia privada** de `supabase/manual-setup/01-register-owner.sql` sustituyendo el marcador del correo solo dentro del SQL Editor. La consulta es idempotente para ese propietario: si ya tiene un hogar propio, no crea otro.
+5. Ejecuta la consulta de verificación comentada al final del archivo para obtener el `household_id`. Es un identificador público, no una contraseña.
+6. En **Project Settings → API Keys**, copia únicamente la **Publishable key** y la **Project URL** (en este proyecto: `https://umpuuhpiabmdclygoumr.supabase.co`). La contraseña de Postgres y la `secret key/service_role` jamás deben figurar en `cloud-config.js`.
+7. Una vez que estén confirmados el propietario, la clave pública y el UUID del hogar, rellena `cloud-config.js` **en un solo commit**: completar solo la URL bloquea temporalmente la aplicación, pues exige los tres valores para mostrar el acceso privado.
+
+**Importante:** no activar la conexión con datos financieros reales hasta realizar las pruebas de rechazo para un usuario no autorizado y de sincronización desde dos dispositivos. En esta primera versión, los usuarios autorizados son editores de ambos documentos.
