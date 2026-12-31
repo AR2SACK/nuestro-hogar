@@ -70,6 +70,7 @@ async function refreshFX(date,type){
   fxStatus(type,'Actualizado: 1 USD = '+item.fx.toFixed(4)+' MXN · '+item.fxSource+' · fecha de tasa: '+item.fxDate+'.');
  }catch(err){
   fxCache.delete(date);
+  if(type==='current'){fxLastSuccess=0;render()}
   if(type==='current'&&data.rate>0){
    field.value=data.rate.toFixed(4);
    fxStatus(type,'Sin actualización online. Última tasa guardada: '+data.rate.toFixed(4)+' ('+(data.rateDate||'fecha desconocida')+').');
@@ -277,7 +278,7 @@ function drawAssetTotals(){
  }
  for(const v of [...groups.values()].sort((a,b)=>a.asset.localeCompare(b.asset))){
   const tr=document.createElement('tr');
-  const valueMXN=v.missing?'Parcial: '+mx(v.value):v.hasValue?mx(v.value):'Sin valoración';
+  const valueMXN=!v.hasValue?'Sin valoración':v.missing?'Parcial: '+mx(v.value):mx(v.value);
   const valueUSD=v.hasValue?(v.missing?'Parcial: ':'')+usdAtCurrentRate(v.value):'Sin valoración';
   const vals=[v.asset,[...v.platforms].filter(Boolean).join(', '),formatUnits(Number(v.units.toPrecision(12))),mx(v.bought),mx(v.sold),mx(v.bought-v.sold),usdAtCurrentRate(v.bought-v.sold),valueMXN,valueUSD];
   vals.forEach((value,i)=>{const td=document.createElement('td');td.textContent=value;if(i>=2)td.className='num';tr.append(td)});
