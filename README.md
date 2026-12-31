@@ -1,4 +1,4 @@
-# Nuestro Hogar 2.3
+# Nuestro Hogar 2.4
 
 Calculadora web de finanzas en pareja: presupuesto, ingresos, gastos individuales y compartidos, simulación de inversiones, alertas, comparador de escenarios y costos de mudanza.
 
@@ -42,3 +42,7 @@ El logotipo de Nuestro Hogar utiliza un nudo infinito geométrico de inspiració
 ## Seguimiento por activo (v2.3)
 
 Cada operación registra propietario (tú/pareja), fecha, compra o venta, activo (símbolo libre), plataforma, unidades y cantidad con moneda MXN o USD y tipo de cambio histórico capturado. Los activos del mismo símbolo se consolidan entre plataformas sin perder sus posiciones individuales. La valoración es manual por activo, plataforma y mes; los resúmenes advierten cuando las valoraciones están incompletas. Los movimientos y valoraciones anteriores sin detalle quedan históricos y disponibles para clasificación. Las compras del mes incluyen posibles reinversiones, por lo que no representan necesariamente nuevos depósitos de efectivo. Para resguardar los datos, usa Mis datos → Exportar respaldo JSON.
+
+## Equivalencias USD del seguimiento por activo (v2.4)
+
+La vista **Posiciones por activo y plataforma** y el **Total acumulado por activo** muestran en columnas separadas el flujo neto invertido y el valor declarado, tanto en MXN como su equivalencia USD. Para las equivalencias USD de consulta se divide el monto en MXN entre la última tasa USD/MXN de referencia recuperada de Frankfurter. La aplicación muestra la fecha publicada y la fuente de la tasa, e indica expresamente cuando se usa el último dato guardado por no haberse podido comprobar en línea. La nueva tasa refresca las tablas inmediatamente. Los registros históricos (importe, unidades y tipo de cambio de operación) no cambian. El valor de los activos es el registrado manualmente, no una cotización de mercado en vivo.
