@@ -24,8 +24,8 @@ const redirectError=(()=>{
   // Retirar únicamente el error consumido; no conservar enlaces de acceso inválidos.
   try{history.replaceState(null,document.title,location.pathname)}catch(e){}
   if(code==='otp_expired'||/expir|invalid/i.test(details))
-   return 'El enlace de invitación ya caducó o fue utilizado. Solicita un nuevo código temporal con el correo autorizado; no reutilices ese enlace.';
-  return 'No se pudo validar el enlace del correo. Solicita un código nuevo para iniciar sesión.';
+   return 'El enlace de invitación ya caducó o fue utilizado. Solicita un enlace nuevo desde esta pantalla y utiliza solamente el más reciente.';
+  return 'No se pudo validar el enlace del correo. Solicita un enlace de acceso nuevo.';
  }catch(e){return ''}
 })();
 function status(s,error=false){const x=$('#nh-cloud-message');if(x){x.textContent=s;x.classList.toggle('nh-error',error)}}
@@ -33,7 +33,7 @@ function state(s,error=false){const x=$('#nh-cloud-state');if(x){x.textContent=s
 function hideSections(){for(const id of ['#nh-cloud-login','#nh-cloud-choice','#nh-cloud-denied'])$(id).hidden=true}
 function authPage(msg){
  hideSections();$('#nh-cloud-login').hidden=false;$('#nh-cloud-logout').hidden=!user;
- status(msg||redirectError||'Ingresa con un correo previamente autorizado. Recibirás un código temporal.');
+ status(msg||redirectError||'Escribe el correo autorizado. Recibirás un enlace de acceso de un solo uso.');
 }
 function blockPage(){
  active=false;document.documentElement.classList.add('nh-cloud-locked');
@@ -63,9 +63,8 @@ function layout(){
  '<p class="nh-cloud-sub">Información financiera compartida · acceso privado</p>',
  '<p id="nh-cloud-message" role="status">Comprobando seguridad…</p>',
  '<div id="nh-cloud-login" hidden>',
- '<form id="nh-cloud-email-form"><label for="nh-cloud-email">Correo autorizado</label><input id="nh-cloud-email" required type="email" autocomplete="email" placeholder="correo@ejemplo.com"><button type="submit">Enviar código temporal</button></form>',
- '<form id="nh-cloud-code-form"><label for="nh-cloud-code">Código recibido por correo</label><input id="nh-cloud-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,8}" maxlength="8" placeholder="000000"><button type="submit">Verificar acceso</button></form>',
- '<p class="nh-cloud-sub">El código temporal identifica a cada persona. Un PIN fijo en el JavaScript público no protege tus datos.</p></div>',
+ '<form id="nh-cloud-email-form"><label for="nh-cloud-email">Correo autorizado</label><input id="nh-cloud-email" required type="email" autocomplete="email" placeholder="correo@ejemplo.com"><button type="submit">Enviar enlace de acceso</button></form>',
+ '<p class="nh-cloud-sub">Supabase enviará un enlace de un solo uso, no un código numérico. Abre únicamente el enlace más reciente desde el dispositivo en el que deseas entrar. No compartas el enlace.</p></div>',
  '<div id="nh-cloud-choice" hidden><p id="nh-cloud-choice-info"></p>',
  '<button type="button" id="nh-cloud-backup">1. Descargar respaldo local</button>',
  '<button type="button" id="nh-cloud-use" disabled>2. Utilizar los datos compartidos</button>',
@@ -95,7 +94,6 @@ function layout(){
  document.head.append(css);
  const badge=document.createElement('div');badge.id='nh-cloud-state';badge.setAttribute('role','status');badge.textContent='Conectando a nube privada…';document.body.append(badge);
  $('#nh-cloud-email-form').addEventListener('submit',sendCode);
- $('#nh-cloud-code-form').addEventListener('submit',checkCode);
  $('#nh-cloud-backup').addEventListener('click',backup);
  $('#nh-cloud-use').addEventListener('click',useCloud);
  $('#nh-cloud-upload').addEventListener('click',upload);
@@ -120,22 +118,13 @@ function loadLibrary(){
 async function sendCode(e){
  e.preventDefault();
  const email=$('#nh-cloud-email').value.trim().toLowerCase();if(!email)return;
- status('Solicitando código de acceso…');
+ status('Solicitando un enlace de acceso…');
  const redirectTo=new URL('./index.html',location.href).href;
  try{
   const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:redirectTo}});
   if(error)throw error;
-  status('Revisa tu correo (y spam). Introduce el código o abre el enlace recibido.');
- }catch(err){status('No fue posible enviar el código: '+err.message,true)}
-}
-async function checkCode(e){
- e.preventDefault();
- const email=$('#nh-cloud-email').value.trim().toLowerCase(),token=$('#nh-cloud-code').value.trim();
- if(!email||!/^[0-9]{6,8}$/.test(token)){status('Introduce un correo y el código numérico recibido.',true);return}
- status('Comprobando código…');
- const {error}=await sb.auth.verifyOtp({email,token,type:'email'});
- if(error){status('Código caducado o inválido: '+error.message,true);return}
- await boot();
+  status('Enlace solicitado. Revisa tu correo (y spam), abre el enlace más reciente una sola vez y vuelve automáticamente a Nuestro Hogar.');
+ }catch(err){status('No fue posible solicitar el enlace: '+err.message,true)}
 }
 async function readCloud(){
  const {data,error}=await sb.from('nh_documents').select('doc_key,payload,revision,updated_at').eq('household_id',HOUSE);
@@ -299,7 +288,7 @@ loadLibrary().then(lib=>{
  sb=lib.createClient(C.url,C.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  void boot();
  sb.auth.onAuthStateChange((event)=>{
-  if(event==='SIGNED_OUT'){blockPage();user=null;member=null;authPage('La sesión terminó. Solicita otro código para entrar.')}
+  if(event==='SIGNED_OUT'){blockPage();user=null;member=null;authPage('La sesión terminó. Solicita un enlace nuevo para entrar.')}
   else if(event==='SIGNED_IN'&&!active&&!starting)setTimeout(()=>void boot(),60);
  });
 }).catch(e=>status('Error al iniciar el acceso privado: '+e.message,true));

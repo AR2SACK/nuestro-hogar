@@ -110,7 +110,7 @@ Este proyecto almacena únicamente el esquema en GitHub, nunca credenciales priv
 Después de comprobar RLS en **Database → Policies**:
 
 1. En **Authentication → URL Configuration**, configura Site URL y Redirect URLs exactamente como se indican arriba.
-2. En **Authentication → Email Templates → Magic link**, asegúrate de que el mensaje pueda enviar el código de un solo uso `{{ .Token }}`. El acceso implementado en `cloud-sync.js` utiliza OTP y `shouldCreateUser: false`.
+2. En el plan Free con el SMTP predeterminado, las plantillas de correo pueden ser de solo lectura. El acceso usa el **Magic Link estándar**, sin necesidad de cambiar la plantilla ni contratar SMTP. El cliente llama a `signInWithOtp` con `shouldCreateUser: false` y el enlace inicia sesión automáticamente.
 3. En **Authentication → Users → Add user → Send invitation**, invita la dirección de correo del propietario. No se debe pegar la contraseña en GitHub ni compartirla con terceros.
 4. Cuando el usuario aparezca en la lista, abre el SQL Editor y ejecuta **una copia privada** de `supabase/manual-setup/01-register-owner.sql` sustituyendo el marcador del correo solo dentro del SQL Editor. La consulta es idempotente para ese propietario: si ya tiene un hogar propio, no crea otro.
 5. Ejecuta la consulta de verificación comentada al final del archivo para obtener el `household_id`. Es un identificador público, no una contraseña.
@@ -123,4 +123,10 @@ Después de comprobar RLS en **Database → Policies**:
 
 Un enlace de invitación/OTP es de un solo uso y tiene una caducidad; la URL puede devolver `error_code=otp_expired`. Con la versión `cloud-sync.js?v=2.5.1`, al visitar el sitio la pantalla de acceso ofrece otra vez el formulario de correo incluso cuando Supabase devuelve `Auth session missing!`. No se borran ni sobreescriben los datos locales por este error.
 
-Para iniciar sesión, abre la página normal `https://ar2sack.github.io/nuestro-hogar/` (sin parámetros `error`), introduce **el correo autorizado** y solicita un código nuevo. El panel **Authentication → Email Templates → Magic Link** debe incluir `{{ .Token }}` para enviar código en lugar de solo enlace. Si la invitación inicial no se aceptó y el correo no llega o el usuario está pendiente, vuelve a invitarlo desde **Authentication → Users**. No compartas aquí el código temporal ni enlaces de invitación activos.
+Para iniciar sesión, abre la página normal `https://ar2sack.github.io/nuestro-hogar/` (sin parámetros `error`), introduce **el correo autorizado** y solicita un enlace nuevo. El sistema ahora utiliza el **Magic Link predeterminado**. No es necesario cambiar la plantilla ni configurar SMTP personalizado para iniciar sesión mediante el enlace. Si la invitación inicial no se aceptó y el correo no llega o el usuario está pendiente, vuelve a invitarlo desde **Authentication → Users**. No compartas aquí el código temporal ni enlaces de invitación activos.
+
+## Magic Link (v2.5.2) — plan Free
+
+Desde junio de 2026, los proyectos nuevos del plan gratuito de Supabase que utilizan su SMTP predeterminado no pueden editar las plantillas de autenticación sin configurar un proveedor SMTP propio. **No es necesario hacerlo para Nuestro Hogar**: la app usa el enlace de acceso predeterminado. El formulario pide el correo autorizado, envía un enlace de un solo uso y el SDK de Supabase recupera la sesión al abrirlo. El formulario para introducir código numérico ya no se muestra.
+
+Usa el enlace más reciente, sin compartirlo, desde el dispositivo donde quieres consultar los datos. Si la redirección envía al sitio equivocado, comprueba Authentication → URL Configuration (Site URL y Redirect URLs). No añadas enlaces de invitación ni JWT en archivos públicos, consultas o capturas.
