@@ -118,3 +118,9 @@ Después de comprobar RLS en **Database → Policies**:
 7. Una vez que estén confirmados el propietario, la clave pública y el UUID del hogar, rellena `cloud-config.js` **en un solo commit**: completar solo la URL bloquea temporalmente la aplicación, pues exige los tres valores para mostrar el acceso privado.
 
 **Importante:** no activar la conexión con datos financieros reales hasta realizar las pruebas de rechazo para un usuario no autorizado y de sincronización desde dos dispositivos. En esta primera versión, los usuarios autorizados son editores de ambos documentos.
+
+## Recuperar un enlace de invitación caducado
+
+Un enlace de invitación/OTP es de un solo uso y tiene una caducidad; la URL puede devolver `error_code=otp_expired`. Con la versión `cloud-sync.js?v=2.5.1`, al visitar el sitio la pantalla de acceso ofrece otra vez el formulario de correo incluso cuando Supabase devuelve `Auth session missing!`. No se borran ni sobreescriben los datos locales por este error.
+
+Para iniciar sesión, abre la página normal `https://ar2sack.github.io/nuestro-hogar/` (sin parámetros `error`), introduce **el correo autorizado** y solicita un código nuevo. El panel **Authentication → Email Templates → Magic Link** debe incluir `{{ .Token }}` para enviar código en lugar de solo enlace. Si la invitación inicial no se aceptó y el correo no llega o el usuario está pendiente, vuelve a invitarlo desde **Authentication → Users**. No compartas aquí el código temporal ni enlaces de invitación activos.

@@ -11,12 +11,29 @@ const localObject=k=>{try{return JSON.parse(localString(k))}catch(e){return null
 const linkKey=()=> 'nh-cloud-linked:'+HOUSE+':'+(user?.id||'?');
 const appliedKey=()=> 'nh-cloud-applied:'+HOUSE+':'+(user?.id||'?');
 const signature=rows=>kinds.map(k=>k+':'+(rows.find(x=>x.doc_key===k)?.revision||0)).join('|');
+// Los enlaces OTP e invitaciones caducan o son de un solo uso.
+// Un enlace inválido jamás debe impedir mostrar el formulario de acceso.
+const redirectError=(()=>{
+ try{
+  const q=new URLSearchParams(location.search||'');
+  const h=new URLSearchParams((location.hash||'').replace(/^#/,''));
+  const hasError=q.has('error')||q.has('error_code')||h.has('error')||h.has('error_code');
+  if(!hasError)return '';
+  const code=q.get('error_code')||h.get('error_code')||'';
+  const details=q.get('error_description')||h.get('error_description')||'';
+  // Retirar únicamente el error consumido; no conservar enlaces de acceso inválidos.
+  try{history.replaceState(null,document.title,location.pathname)}catch(e){}
+  if(code==='otp_expired'||/expir|invalid/i.test(details))
+   return 'El enlace de invitación ya caducó o fue utilizado. Solicita un nuevo código temporal con el correo autorizado; no reutilices ese enlace.';
+  return 'No se pudo validar el enlace del correo. Solicita un código nuevo para iniciar sesión.';
+ }catch(e){return ''}
+})();
 function status(s,error=false){const x=$('#nh-cloud-message');if(x){x.textContent=s;x.classList.toggle('nh-error',error)}}
 function state(s,error=false){const x=$('#nh-cloud-state');if(x){x.textContent=s;x.classList.toggle('nh-alert',error)}}
 function hideSections(){for(const id of ['#nh-cloud-login','#nh-cloud-choice','#nh-cloud-denied'])$(id).hidden=true}
 function authPage(msg){
  hideSections();$('#nh-cloud-login').hidden=false;$('#nh-cloud-logout').hidden=!user;
- status(msg||'Ingresa con un correo previamente autorizado. Recibirás un código temporal.');
+ status(msg||redirectError||'Ingresa con un correo previamente autorizado. Recibirás un código temporal.');
 }
 function blockPage(){
  active=false;document.documentElement.classList.add('nh-cloud-locked');
@@ -187,7 +204,11 @@ async function boot(){
  if(starting)return;starting=true;blockPage();
  try{
   const {data,error}=await sb.auth.getUser();
-  if(error)throw Error('Sesión no validada: '+error.message);
+  if(error&&!data?.user){
+   const missing=/auth session missing|session missing|session not found|refresh token|invalid jwt|jwt expired/i.test(error.message||'');
+   if(missing){user=null;member=null;authPage();return}
+   throw Error('Sesión no validada: '+error.message);
+  }
   if(!data?.user){user=null;member=null;authPage();return}
   user=data.user;
   const res=await sb.from('nh_members').select('role').eq('household_id',HOUSE).eq('user_id',user.id).maybeSingle();
@@ -200,7 +221,11 @@ async function boot(){
   const refresh=applyCloud(rows);
   if(refresh){status('Cargando datos del hogar compartido…');location.reload();return}
   markReady();
- }catch(e){status('No se puede abrir la información privada: '+e.message,true);$('#nh-cloud-logout').hidden=!user}
+ }catch(e){
+  // Mostrar una salida recuperable en lugar de una pantalla sin controles.
+  authPage('No se pudo completar la verificación: '+(e?.message||String(e))+'. Comprueba la conexión o solicita un nuevo código.');
+  $('#nh-cloud-logout').hidden=!user;
+ }
  finally{starting=false}
 }
 function onLocalChange(key){
