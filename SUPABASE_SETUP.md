@@ -5,7 +5,7 @@
 ## 1. Preparar un proyecto de Supabase
 
 1. Crear un proyecto en [Supabase](https://supabase.com/dashboard) bajo la cuenta del propietario.
-2. En SQL Editor, ejecutar exactamente el archivo [supabase/nuestro-hogar.sql](supabase/nuestro-hogar.sql).
+2. Si vinculaste el proyecto a GitHub Integration con *Deploy to production*, comprobar que se aplicó [la migración SQL](supabase/migrations/20261230000000_init_private_household.sql). Si no existe integración de despliegue, ejecutar una sola vez [el SQL equivalente](supabase/nuestro-hogar.sql) desde SQL Editor. No realizar ambas operaciones.
 3. En Authentication → URL Configuration, configurar:
    - **Site URL:** `https://ar2sack.github.io/nuestro-hogar/`
    - **Redirect URL:** `https://ar2sack.github.io/nuestro-hogar/**`
@@ -90,3 +90,11 @@ Para actualizaciones casi instantáneas, habilitar `nh_documents` en la publicac
 - La sincronización exige Internet; si hay conflicto o falla el envío, se conserva la copia local hasta que el usuario resuelva el problema.
 - Un PIN de seis dígitos fijo, implementado solo en JavaScript, **no** ofrece control de acceso seguro. La primera versión usa un código temporal de correo, comprobado por el servidor.
 - No se ha probado aún una conexión con un proyecto Supabase real; se debe validar el flujo de autenticación, permisos, carga inicial y sincronización antes de poner datos reales.
+
+## GitHub Integration — migraciones automáticas
+
+El repositorio ahora contiene `supabase/config.toml` y `supabase/migrations/20261230000000_init_private_household.sql`. Según la [documentación de GitHub Integration](https://supabase.com/docs/guides/deployment/branching/github-integration), Supabase detecta y aplica migraciones nuevas en `supabase/migrations` **únicamente cuando el proyecto ya está vinculado a este repositorio y la opción Deploy to production está activada** para la rama principal. Que GitHub esté conectado como método para iniciar sesión en Supabase **no significa necesariamente** que esta integración de despliegue esté activada.
+
+**No ejecutes también el SQL del archivo `supabase/nuestro-hogar.sql` manualmente si la migración ya se aplicó con éxito.** Puedes verificarlo desde Supabase Dashboard → Database → Migrations y después comprobar las tablas `public.nh_households`, `public.nh_members`, `public.nh_documents` y sus políticas RLS.
+
+Para que la web tenga un hogar real seguirán siendo necesarios, una vez aplicada la migración: (1) crear el registro del hogar, (2) invitar y autorizar a los usuarios por su UUID, (3) configurar Email OTP y Redirect URLs y (4) añadir la **URL y la publishable key** del proyecto junto con el **UUID del hogar** en `cloud-config.js`. Son datos publicables; nunca uses service_role ni claves secretas. No hay forma segura de deducir estos identificadores por el nombre del repositorio.

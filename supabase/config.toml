@@ -1,0 +1,6 @@
+# Supabase CLI / GitHub Integration
+# project_id es un nombre LOCAL, no el UUID del proyecto remoto.
+project_id = "nuestro-hogar"
+
+[db.migrations]
+enabled = true
