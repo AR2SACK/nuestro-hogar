@@ -1,7 +1,7 @@
 {
-  "name": "Nuestro Hogar 2.4 · Finanzas en pareja",
+  "name": "Nuestro Hogar 2.5 · Finanzas en pareja",
   "short_name": "Nuestro Hogar",
-  "description": "Presupuesto y seguimiento de inversiones por activo, plataforma, moneda y equivalencia USD/MXN actual.",
+  "description": "Presupuesto e inversiones con sincronización privada opcional entre dispositivos.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,0 +1,92 @@
+# Nuestro Hogar 2.5 — activar el hogar privado
+
+> ESTADO INICIAL: **NO ACTIVADO**. Los archivos GitHub solo contienen una integración preparada. Hasta que el propietario cree su proyecto Supabase, aplique las políticas RLS y configure la conexión, la aplicación continúa funcionando en modo local. No hay servidor ni PIN que estén protegiendo remotamente los datos todavía.
+
+## 1. Preparar un proyecto de Supabase
+
+1. Crear un proyecto en [Supabase](https://supabase.com/dashboard) bajo la cuenta del propietario.
+2. En SQL Editor, ejecutar exactamente el archivo [supabase/nuestro-hogar.sql](supabase/nuestro-hogar.sql).
+3. En Authentication → URL Configuration, configurar:
+   - **Site URL:** `https://ar2sack.github.io/nuestro-hogar/`
+   - **Redirect URL:** `https://ar2sack.github.io/nuestro-hogar/**`
+4. En Authentication → Email Templates, configurar **Magic Link / OTP** para que el correo contenga el código `{{ .Token }}` y no solo un enlace. Si se utiliza el registro confirmado por correo, adaptar también **Confirm sign up**; ver documentación oficial. Los códigos temporales no son un PIN permanente.
+5. Invitar al propietario desde Authentication → Users → Invite user. Los usuarios no se crean automáticamente desde la aplicación: `shouldCreateUser: false`.
+
+## 2. Dar acceso a personas concretas
+
+Desde Authentication → Users, copiar el ID UUID del usuario invitado (no necesitas compartirlo públicamente). En SQL Editor:
+
+```sql
+-- Crear el hogar; guardar el UUID devuelto.
+insert into public.nh_households(title)
+values ('Nuestro Hogar')
+returning id;
+
+-- Dar acceso al propietario. Reemplazar los UUID indicados.
+insert into public.nh_members(household_id,user_id,role)
+values ('<HOUSEHOLD_UUID>','<OWNER_AUTH_UID>','owner');
+```
+
+Invitar al segundo integrante en Authentication → Users y, cuando tenga un UUID, ejecutar:
+
+```sql
+insert into public.nh_members(household_id,user_id,role)
+values ('<HOUSEHOLD_UUID>','<SECOND_AUTH_UID>','member');
+```
+
+Solo los UUID agregados podrán consultar los documentos. Una sesión de otro correo, aunque sea válida, **no** implica autorización para este hogar. Si algún día se revoca un acceso:
+
+```sql
+delete from public.nh_members
+where household_id='<HOUSEHOLD_UUID>'
+  and user_id='<AUTH_UID_TO_REVOKE>';
+```
+
+En esta primera versión, propietario y miembro autorizado pueden consultar y modificar ambos documentos. No se ha implementado todavía una interfaz de invitaciones ni roles de solo lectura.
+
+## 3. Conectar GitHub Pages
+
+Editar exclusivamente `cloud-config.js`:
+
+```js
+window.NH_CLOUD_CONFIG = Object.freeze({
+  url: 'https://TU-PROYECTO.supabase.co',
+  publishableKey: 'sb_publishable_TU_CLAVE_PUBLICA',
+  householdId: '<HOUSEHOLD_UUID>'
+});
+```
+
+La URL del proyecto, la **publishable key** (o la clave anon heredada) y el UUID del hogar son datos publicables; no confieren permisos por sí solos. **Nunca incorporar a GitHub ni al JavaScript una clave `service_role`, `sb_secret_`, contraseña de base de datos ni JWT de usuario.**
+
+El script bloqueará la interfaz mientras valide la sesión y pertenencia al hogar. No desactives RLS. Antes de ingresar datos reales, comprueba las políticas ejecutándolas en el proyecto. No consideres segura la app si alguien puede consultar `nh_documents` con una credencial anónima.
+
+## 4. Importar los datos iniciales sin perder información
+
+1. Desde el navegador que contiene el presupuesto e inversiones correctos, usar antes la opción **Mis datos → Descargar respaldo JSON**.
+2. Activar la conexión y entrar con el correo del propietario y su código temporal.
+3. Seguir la pantalla **1. Descargar respaldo local** y **2. Subir mis datos a la nube privada**.
+4. En el otro dispositivo, ingresar con el correo autorizado, descargar primero su propio respaldo local y después elegir **Utilizar los datos compartidos**.
+5. Verificar que las posiciones, unidades, plataformas, valoraciones y presupuestos coincidan en ambos dispositivos.
+
+La primera carga no borra automáticamente los datos de origen. Los documentos `budget` y `tracking` se sincronizan de forma independiente, con revisión atómica para impedir sobrescrituras silenciosas. Ante conflictos de edición se suspende el envío: descargar el respaldo JSON y comparar antes de reemplazar una versión.
+
+## 5. Pruebas de privacidad obligatorias
+
+- [ ] El sitio en modo privado bloquea la interfaz sin iniciar sesión.
+- [ ] Un correo no invitado no puede obtener acceso.
+- [ ] Un usuario autenticado pero no incorporado a `nh_members` no puede consultar `nh_documents`.
+- [ ] Sin token de usuario, una petición REST a `nh_documents` no revela filas (RLS).
+- [ ] Se puede sincronizar un cambio del presupuesto y una operación de inversiones desde dos dispositivos autorizados.
+- [ ] El respaldo local se puede descargar e importar sin cambiar importes históricos.
+- [ ] Al cerrar sesión se oculta la interfaz y se retiran los documentos locales compartidos de este navegador.
+
+Para actualizaciones casi instantáneas, habilitar `nh_documents` en la publicación `supabase_realtime`; de lo contrario la app vuelve a consultar cada 30 segundos mientras esté visible, además de consultar al volver a la pestaña.
+
+## Límites y seguridad
+
+- La protección de los datos **en servidor** se aplica mediante Supabase Auth y políticas RLS. El código HTML de GitHub Pages es público; los datos no deben publicarse en archivos ni convertirse en variables globales.
+- La aplicación usa caché local en el navegador mientras la sesión está activa. En equipos compartidos, cerrar sesión y proteger el sistema operativo. Los respaldos JSON descargados deben tratarse como archivos confidenciales.
+- No es cifrado de extremo a extremo. Los datos son legibles para los servicios de base de datos y administradores autorizados.
+- La sincronización exige Internet; si hay conflicto o falla el envío, se conserva la copia local hasta que el usuario resuelva el problema.
+- Un PIN de seis dígitos fijo, implementado solo en JavaScript, **no** ofrece control de acceso seguro. La primera versión usa un código temporal de correo, comprobado por el servidor.
+- No se ha probado aún una conexión con un proyecto Supabase real; se debe validar el flujo de autenticación, permisos, carga inicial y sincronización antes de poner datos reales.

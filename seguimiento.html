@@ -4,12 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#112a3d">
-<meta name="description" content="Nuestro Hogar 2.4: inversiones reales, retiros y balances históricos de carteras individuales y en pareja.">
-<title>Seguimiento de inversiones · Nuestro Hogar 2.4</title>
+<meta name="description" content="Nuestro Hogar 2.5: inversiones reales, retiros y balances históricos de carteras individuales y en pareja.">
+<title>Seguimiento de inversiones · Nuestro Hogar 2.5</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/icon-192.png">
 <link rel="icon" type="image/svg+xml" href="./icons/endless-knot.svg">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
+<script src="./cloud-config.js"></script>
+<script>if(window.NH_CLOUD_CONFIG&&(window.NH_CLOUD_CONFIG.url||window.NH_CLOUD_CONFIG.publishableKey||window.NH_CLOUD_CONFIG.householdId))document.documentElement.classList.add('nh-cloud-locked');</script>
+<style>html.nh-cloud-locked .layout,html.nh-cloud-locked body>main{visibility:hidden!important}</style>
 <style>
 :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#183044;background:#f4f7f9;--ink:#183044;--muted:#64778a;--line:#dfe7ed;--paper:#f4f7f9;--white:#fff;--teal:#0c8377;--green:#177966;--red:#b64f50}
 *{box-sizing:border-box}body{margin:0;min-width:320px}button,input,select{font:inherit}button{cursor:pointer}a{color:inherit}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #65baae;outline-offset:2px}
@@ -51,7 +54,7 @@ h1{font-size:clamp(26px,3.5vw,34px);letter-spacing:-.035em;margin:3px 0 8px}
 </style>
 </head>
 <body>
-<nav><div><strong style="display:flex;align-items:center;gap:9px"><img src="./icons/endless-knot.svg" alt="" width="28" height="28" style="border-radius:6px"> Nuestro Hogar 2.4</strong><small>Registro mensual y balance real de inversiones</small></div><a href="./index.html">← Volver al presupuesto</a></nav>
+<nav><div><strong style="display:flex;align-items:center;gap:9px"><img src="./icons/endless-knot.svg" alt="" width="28" height="28" style="border-radius:6px"> Nuestro Hogar 2.5</strong><small>Registro mensual y balance real de inversiones</small></div><a href="./index.html">← Volver al presupuesto</a></nav>
 <main>
 <h1>Seguimiento por activo</h1><p class="subtitle">Registra compras y ventas por activo, plataforma, importe, moneda y unidades. Consulta posiciones individuales, capital registrado y valoraciones mensuales en MXN y USD, sin alterar tu presupuesto.</p>
 <section id="view-seguimiento">
@@ -107,8 +110,9 @@ h1{font-size:clamp(26px,3.5vw,34px);letter-spacing:-.035em;margin:3px 0 8px}
 <label class="field"><span><input id="track-rule-goal" class="check" type="checkbox"> Meta de cartera (MXN)</span><input id="track-limit-goal" class="input" type="number" min="0" max="1000000000" step="1000"></label>
 <label class="field"><span><input id="track-rule-compliance" class="check" type="checkbox"> Mínimo aportado (%)</span><input id="track-limit-compliance" class="input" type="number" min="0" max="100" step="5"></label>
 </div><div id="track-rule-messages" class="alert-list spaced"></div><p class="note">Las alertas se calculan cuando abres la aplicación y cambias datos; no son notificaciones bursátiles en vivo.</p></div>
-<div class="card"><h2 class="card-title">Guardado y respaldos</h2><p class="note">La tasa online proviene de Frankfurter y corresponde a datos de referencia diarios; guarda el tipo de cambio usado para cada registro y su fecha publicada. Se permite capturarla manualmente cuando no hay conexión.</p><p class="note">Este historial se conserva localmente en el navegador. En «Mis datos» del presupuesto puedes exportar un JSON que incluye también tu seguimiento. No hay sincronización automática entre dispositivos.</p><p class="note" id="track-storage-status"></p><a href="./index.html" class="btn" style="display:inline-block;text-decoration:none;margin-top:12px">← Volver al presupuesto y respaldos</a></div>
+<div class="card"><h2 class="card-title">Guardado y respaldos</h2><p class="note">La tasa online proviene de Frankfurter y corresponde a datos de referencia diarios; guarda el tipo de cambio usado para cada registro y su fecha publicada. Se permite capturarla manualmente cuando no hay conexión.</p><p class="note">El historial sigue siendo local mientras no se configure Supabase. Cuando esté conectado a un hogar privado autorizado, los cambios se sincronizan entre dispositivos; se conserva la opción de exportar un respaldo JSON. No publiques ni compartas una clave secreta del servidor.</p><p class="note" id="track-storage-status"></p><a href="./index.html" class="btn" style="display:inline-block;text-decoration:none;margin-top:12px">← Volver al presupuesto y respaldos</a></div>
 </section>
 </main>
-<script src="./seguimiento.js?v=2.4.0" defer></script>
+<script src="./cloud-sync.js?v=2.5.0"></script>
+<script src="./seguimiento.js?v=2.5.0" defer></script>
 </body></html>

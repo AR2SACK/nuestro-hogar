@@ -1,4 +1,4 @@
-# Nuestro Hogar 2.4
+# Nuestro Hogar 2.5
 
 Calculadora web de finanzas en pareja: presupuesto, ingresos, gastos individuales y compartidos, simulación de inversiones, alertas, comparador de escenarios y costos de mudanza.
 
@@ -29,7 +29,7 @@ GitHub Pages: Settings → Pages → Deploy from a branch, rama main, carpeta / 
 
 ## Privacidad
 
-No incluye servidor ni inicio de sesión y no sincroniza los presupuestos de los diferentes dispositivos.
+De forma predeterminada conserva el funcionamiento local. Se incluye una integración opcional con Supabase (correo autorizado, código temporal, Row Level Security y sincronización) que permanece INACTIVA hasta configurar el proyecto, ejecutar SQL y autorizar miembros. Un PIN fijo incrustado en el sitio público no ofrece privacidad.
 
 ## Tipo de cambio USD/MXN (2.2)
 
@@ -46,3 +46,7 @@ Cada operación registra propietario (tú/pareja), fecha, compra o venta, activo
 ## Equivalencias USD del seguimiento por activo (v2.4)
 
 La vista **Posiciones por activo y plataforma** y el **Total acumulado por activo** muestran en columnas separadas el flujo neto invertido y el valor declarado, tanto en MXN como su equivalencia USD. Para las equivalencias USD de consulta se divide el monto en MXN entre la última tasa USD/MXN de referencia recuperada de Frankfurter. La aplicación muestra la fecha publicada y la fuente de la tasa, e indica expresamente cuando se usa el último dato guardado por no haberse podido comprobar en línea. La nueva tasa refresca las tablas inmediatamente. Los registros históricos (importe, unidades y tipo de cambio de operación) no cambian. El valor de los activos es el registrado manualmente, no una cotización de mercado en vivo.
+
+## Acceso privado y sincronización (v2.5)
+
+Esta versión contiene la interfaz de acceso por correo y código temporal, código de sincronización por hogar, control de versiones para evitar sobrescribir cambios simultáneos y RLS. **La sincronización no está activada en el despliegue inicial** porque falta un proyecto Supabase del propietario, su configuración pública y la autorización explícita de usuarios. Consulta [SUPABASE_SETUP.md](SUPABASE_SETUP.md) para la activación. No subas contraseñas, claves `service_role` ni llaves secretas. Antes de vincular, utiliza «Exportar respaldo JSON». Para evitar pérdidas, los cambios simultáneos detienen la sincronización y requieren resolución manual.

@@ -4,14 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#112a3d">
-  <meta name="description" content="Nuestro Hogar 2.1: calculadora de costo de vida en pareja, inversión compuesta, escenarios y alertas. Tus datos permanecen en tu navegador.">
+  <meta name="description" content="Nuestro Hogar 2.5: calculadora de costo de vida en pareja, inversión compuesta, escenarios y alertas. Tus datos permanecen en tu navegador.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Nuestro Hogar">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="icon" type="image/svg+xml" href="icons/endless-knot.svg">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <title>Nuestro Hogar 2.4 · Finanzas en pareja</title>
+  <script src="./cloud-config.js"></script>
+  <script>if(window.NH_CLOUD_CONFIG&&(window.NH_CLOUD_CONFIG.url||window.NH_CLOUD_CONFIG.publishableKey||window.NH_CLOUD_CONFIG.householdId))document.documentElement.classList.add('nh-cloud-locked');</script>
+  <style>html.nh-cloud-locked .layout,html.nh-cloud-locked body>main{visibility:hidden!important}</style>
+  <title>Nuestro Hogar 2.5 · Finanzas en pareja</title>
   <style>
   :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--navy:#112a3d;--navy2:#1b4053;--ink:#183044;--muted:#64778a;--line:#dfe7ed;--paper:#f4f7f9;--white:#fff;--teal:#0c8377;--teal-light:#e0f4f0;--blue:#568bad;--amber:#bd8230;--red:#b64f50;--green:#177966;--shadow:0 5px 25px rgba(24,48,68,.045);color:var(--ink);background:var(--paper)}
   *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-width:320px}button,input,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #65baae;outline-offset:2px}label{display:block}button{touch-action:manipulation}
@@ -35,7 +38,7 @@
 <body>
 <div class="layout" id="app">
   <aside class="sidebar">
-    <div class="brand"><span class="brand-logo" aria-hidden="true"><img src="icons/endless-knot.svg" width="43" height="43" alt=""></span><div><div class="brand-name">Nuestro Hogar</div><div class="brand-sub">FINANZAS EN PAREJA · 2.4</div></div></div>
+    <div class="brand"><span class="brand-logo" aria-hidden="true"><img src="icons/endless-knot.svg" width="43" height="43" alt=""></span><div><div class="brand-name">Nuestro Hogar</div><div class="brand-sub">FINANZAS EN PAREJA · 2.5</div></div></div>
     <div class="nav-label">Planeación</div>
     <nav class="nav" aria-label="Secciones principales">
       <button type="button" data-view="inicio" aria-current="page"><span class="nav-icon">◫</span>Inicio</button>
@@ -137,7 +140,7 @@
     </section>
 
     <section class="view" id="view-datos" aria-label="Datos y respaldos">
-      <div class="card"><h2 class="card-title">Privacidad y respaldos</h2><p class="card-desc">Tus cifras no se envían a servidores. En este dispositivo se almacenan automáticamente, pero no se sincronizan entre teléfonos ni navegadores.</p>
+      <div class="card"><h2 class="card-title">Privacidad y respaldos</h2><p class="card-desc">Sin configuración privada, los datos solo se guardan en este navegador. La sincronización y el acceso restringido requieren activar Supabase con una base privada y usuarios autorizados. Usa Exportar respaldo JSON antes de vincular.</p>
         <div class="data-actions spaced"><button type="button" class="btn primary" id="export-json">↓ Descargar respaldo JSON</button><button type="button" class="btn" id="import-json">↑ Importar JSON</button><button type="button" class="btn" id="print-summary">Imprimir resumen</button><input id="import-file" hidden type="file" accept="application/json,.json" aria-label="Importar archivo JSON"></div><p class="note" id="storage-note"></p>
       </div>
       <div class="card"><h2 class="card-title">Reiniciar escenario activo</h2><p class="card-desc">Restablece solo el escenario seleccionado. Los demás escenarios se mantienen.</p><button type="button" class="btn danger spaced" id="reset-active">Restablecer escenario</button></div>
@@ -148,6 +151,7 @@
   </main>
 </div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="./cloud-sync.js?v=2.5.0"></script>
 <script>
 (() => {
 'use strict';
@@ -282,6 +286,7 @@ function load(){try{const raw=localStorage.getItem(KEY);if(raw){const data=JSON.
  const migrated=convertV1();if(migrated){state=migrated;setTimeout(()=>notify('Se copiaron los escenarios de la versión anterior. La inversión inicia en $0; ajústala libremente.'),350)}
  }catch(e){storageOK=false;console.warn('No fue posible cargar el almacenamiento',e)}}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(state));storageOK=true}catch(e){storageOK=false}
+ if(storageOK)window.NHCloud?.onLocalChange?.('budget');
  $('#save-status').textContent=storageOK?'✓ Guardado automático en este navegador':'⚠ Guardado local no disponible; exporta un respaldo JSON';
  $('#storage-note').textContent=storageOK?'Los escenarios se conservan en este navegador. Para abrirlos en otro dispositivo, exporta e importa el archivo JSON.':'El navegador no permitió guardar datos localmente. Usa Exportar JSON después de cada cambio.';
 }
@@ -462,7 +467,7 @@ $('#import-file').addEventListener('change',async e=>{
   if(data.schema!==2||!Array.isArray(data.scenarios)||!data.scenarios.length||data.scenarios.length>15)throw Error('No es un respaldo válido de Nuestro Hogar 2.0.');
   const sc=data.scenarios.map(validateScenario);const ids=new Set();sc.forEach(s=>{if(ids.has(s.id))s.id=uid();ids.add(s.id)});
   if(!confirm('¿Importar '+sc.length+' escenarios? Se reemplazarán los datos actuales de este navegador.'))return;
-  state={schema:2,selected:ids.has(data.selected)?data.selected:sc[0].id,scenarios:sc};if(data.tracking&&typeof data.tracking==='object'){localStorage.setItem('nuestro-hogar-v21-seguimiento',JSON.stringify(data.tracking));}renderFixed();showView('inicio');notify('Respaldo importado correctamente.');
+  state={schema:2,selected:ids.has(data.selected)?data.selected:sc[0].id,scenarios:sc};if(data.tracking&&typeof data.tracking==='object'){localStorage.setItem('nuestro-hogar-v21-seguimiento',JSON.stringify(data.tracking));window.NHCloud?.onLocalChange?.('tracking');}renderFixed();showView('inicio');notify('Respaldo importado correctamente.');
  }catch(err){notify('No fue posible importar el archivo: '+(err.message||'formato inválido'))}
 });
 $('#print-summary').addEventListener('click',()=>window.print());

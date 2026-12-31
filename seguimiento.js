@@ -115,6 +115,7 @@ try{const saved=localStorage.getItem(KEY);if(saved)data=validate(JSON.parse(save
 function save(){
  try{localStorage.setItem(KEY,JSON.stringify(data));localOK=true}catch(e){localOK=false}
  const status=$('#track-storage-status');if(status)status.textContent=localOK?'✓ Historial guardado en este navegador':'⚠ No se pudo guardar. Exporta un respaldo JSON.';
+ if(localOK)window.NHCloud?.onLocalChange?.('tracking');
  render();
 }
 function toMXN(v){return v.currency==='USD'?v.amount*v.fx:v.amount}
