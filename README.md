@@ -1,4 +1,4 @@
-# Nuestro Hogar 2.5
+# Nuestro Hogar 2.6
 
 Calculadora web de finanzas en pareja: presupuesto, ingresos, gastos individuales y compartidos, simulación de inversiones, alertas, comparador de escenarios y costos de mudanza.
 
@@ -50,3 +50,9 @@ La vista **Posiciones por activo y plataforma** y el **Total acumulado por activ
 ## Acceso privado y sincronización (v2.5)
 
 Esta versión contiene la interfaz de acceso por correo y código temporal, código de sincronización por hogar, control de versiones para evitar sobrescribir cambios simultáneos y RLS. **La sincronización no está activada en el despliegue inicial** porque falta un proyecto Supabase del propietario, su configuración pública y la autorización explícita de usuarios. Consulta [SUPABASE_SETUP.md](SUPABASE_SETUP.md) para la activación. No subas contraseñas, claves `service_role` ni llaves secretas. Antes de vincular, utiliza «Exportar respaldo JSON». Para evitar pérdidas, los cambios simultáneos detienen la sincronización y requieren resolución manual.
+
+## Acceso abierto sin invitaciones (v2.6)
+
+Por decisión del propietario, la página de GitHub Pages se abre libremente **sin iniciar sesión, PIN o invitación**. Las funcionalidades de presupuesto, simulación y seguimiento de inversiones por activo/plataforma/unidades/moneda permanecen disponibles. Los datos personales se guardan en `localStorage` de cada navegador o aplicación instalada; **no** se sincronizan entre dispositivos ni se ponen a disposición de los visitantes. Para mover registros, exportar e importar un respaldo JSON desde «Mis datos».
+
+El sitio ya no carga `cloud-config.js` ni `cloud-sync.js`, y `cloud-config.js` queda vaciado para desactivar también HTML antiguo que siga en caché. El esquema de Supabase queda archivado en el repositorio, pero la aplicación pública no lo utiliza. No se han eliminado ni cambiado las claves `localStorage` ni los registros privados existentes. **La instalación en la pantalla de inicio de iPhone puede utilizar almacenamiento independiente de Safari**: exporta e importa un respaldo para transferir registros y no elimines una instalación con datos sin respaldarla.

@@ -1,7 +1,7 @@
 {
-  "name": "Nuestro Hogar 2.5 · Finanzas en pareja",
+  "name": "Nuestro Hogar 2.6 · Finanzas en pareja",
   "short_name": "Nuestro Hogar",
-  "description": "Presupuesto e inversiones con sincronización privada opcional entre dispositivos.",
+  "description": "Presupuesto e inversiones por activo y plataforma; acceso abierto y datos guardados localmente en cada dispositivo.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

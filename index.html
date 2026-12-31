@@ -4,17 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#112a3d">
-  <meta name="description" content="Nuestro Hogar 2.5: calculadora de costo de vida en pareja, inversión compuesta, escenarios y alertas. Tus datos permanecen en tu navegador.">
+  <meta name="description" content="Nuestro Hogar 2.6: calculadora de costo de vida en pareja, inversión compuesta, escenarios y alertas. Tus datos permanecen en tu navegador.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Nuestro Hogar">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="icon" type="image/svg+xml" href="icons/endless-knot.svg">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <script src="./cloud-config.js"></script>
-  <script>if(window.NH_CLOUD_CONFIG&&(window.NH_CLOUD_CONFIG.url||window.NH_CLOUD_CONFIG.publishableKey||window.NH_CLOUD_CONFIG.householdId))document.documentElement.classList.add('nh-cloud-locked');</script>
-  <style>html.nh-cloud-locked .layout,html.nh-cloud-locked body>main{visibility:hidden!important}</style>
-  <title>Nuestro Hogar 2.5 · Finanzas en pareja</title>
+  <title>Nuestro Hogar 2.6 · Finanzas en pareja</title>
   <style>
   :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--navy:#112a3d;--navy2:#1b4053;--ink:#183044;--muted:#64778a;--line:#dfe7ed;--paper:#f4f7f9;--white:#fff;--teal:#0c8377;--teal-light:#e0f4f0;--blue:#568bad;--amber:#bd8230;--red:#b64f50;--green:#177966;--shadow:0 5px 25px rgba(24,48,68,.045);color:var(--ink);background:var(--paper)}
   *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-width:320px}button,input,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #65baae;outline-offset:2px}label{display:block}button{touch-action:manipulation}
@@ -140,7 +137,7 @@
     </section>
 
     <section class="view" id="view-datos" aria-label="Datos y respaldos">
-      <div class="card"><h2 class="card-title">Privacidad y respaldos</h2><p class="card-desc">Sin configuración privada, los datos solo se guardan en este navegador. La sincronización y el acceso restringido requieren activar Supabase con una base privada y usuarios autorizados. Usa Exportar respaldo JSON antes de vincular.</p>
+      <div class="card"><h2 class="card-title">Privacidad y respaldos</h2><p class="card-desc">Acceso libre a la aplicación: no se requiere correo, invitación ni PIN. Tus presupuestos e inversiones se guardan solo en este dispositivo, y no se comparten automáticamente con otros usuarios. Para transferirlos al iPhone o a otro navegador, descarga un respaldo JSON aquí e impórtalo en el dispositivo de destino.</p>
         <div class="data-actions spaced"><button type="button" class="btn primary" id="export-json">↓ Descargar respaldo JSON</button><button type="button" class="btn" id="import-json">↑ Importar JSON</button><button type="button" class="btn" id="print-summary">Imprimir resumen</button><input id="import-file" hidden type="file" accept="application/json,.json" aria-label="Importar archivo JSON"></div><p class="note" id="storage-note"></p>
       </div>
       <div class="card"><h2 class="card-title">Reiniciar escenario activo</h2><p class="card-desc">Restablece solo el escenario seleccionado. Los demás escenarios se mantienen.</p><button type="button" class="btn danger spaced" id="reset-active">Restablecer escenario</button></div>
@@ -151,7 +148,6 @@
   </main>
 </div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="./cloud-sync.js?v=2.5.3"></script>
 <script>
 (() => {
 'use strict';
