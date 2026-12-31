@@ -98,3 +98,9 @@ El repositorio ahora contiene `supabase/config.toml` y `supabase/migrations/2026
 **No ejecutes también el SQL del archivo `supabase/nuestro-hogar.sql` manualmente si la migración ya se aplicó con éxito.** Puedes verificarlo desde Supabase Dashboard → Database → Migrations y después comprobar las tablas `public.nh_households`, `public.nh_members`, `public.nh_documents` y sus políticas RLS.
 
 Para que la web tenga un hogar real seguirán siendo necesarios, una vez aplicada la migración: (1) crear el registro del hogar, (2) invitar y autorizar a los usuarios por su UUID, (3) configurar Email OTP y Redirect URLs y (4) añadir la **URL y la publishable key** del proyecto junto con el **UUID del hogar** en `cloud-config.js`. Son datos publicables; nunca uses service_role ni claves secretas. No hay forma segura de deducir estos identificadores por el nombre del repositorio.
+
+## Verificación tras vincular GitHub al proyecto
+
+Si ya está seleccionado el repositorio `AR2SACK/nuestro-hogar`, el directorio `.`, la rama `main` y la opción **Deploy to production**, pulsa **Save changes**. El siguiente commit en la rama principal inicia el proceso de despliegue. Confirma en el proyecto de Supabase que figure la migración `20261230000000_init_private_household` como aplicada. Si se muestra error de migración, revisa el registro del despliegue antes de intentar ejecutar el mismo SQL desde SQL Editor.
+
+Este proyecto almacena únicamente el esquema en GitHub, nunca credenciales privadas de la base. La página seguirá en modo local hasta completar después la autorización de usuarios y el archivo `cloud-config.js`.
