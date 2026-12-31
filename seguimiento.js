@@ -63,8 +63,9 @@ async function refreshFX(date,type){
   if(dateField?.value!==undefined && dateField.value!==date)return;
   field.value=item.fx.toFixed(4);
   if(type==='current'){
-   data.rate=item.fx;data.rateDate=item.fxDate;fxLastSuccess=Date.now();
+   data.rate=item.fx;data.rateDate=item.fxDate;data.rateSource=item.fxSource;fxLastSuccess=Date.now();
    try{localStorage.setItem(KEY,JSON.stringify(data))}catch(err){}
+   render();
   }else fxMeta[type]=item;
   fxStatus(type,'Actualizado: 1 USD = '+item.fx.toFixed(4)+' MXN · '+item.fxSource+' · fecha de tasa: '+item.fxDate+'.');
  }catch(err){
@@ -88,7 +89,7 @@ const normalizeAsset=v=>String(v??'').trim().toUpperCase().replace(/\s+/g,' ').s
 const normalizePlatform=v=>String(v??'').trim().replace(/\s+/g,' ').slice(0,60);
 const positionKey=(owner,asset,platform)=>[owner,normalizeAsset(asset),normalizePlatform(platform).toLocaleLowerCase('es-MX')].join('|');
 const formatUnits=v=>Number.isFinite(v)?Number(v.toPrecision(12)).toLocaleString('es-MX',{maximumFractionDigits:12}):'—';
-const empty=()=>({schema:2,rate:0,flows:[],values:[],rules:{loss:{enabled:true,threshold:10},goal:{enabled:false,threshold:100000},compliance:{enabled:false,threshold:80}}});
+const empty=()=>({schema:2,rate:0,rateDate:'',rateSource:'',flows:[],values:[],rules:{loss:{enabled:true,threshold:10},goal:{enabled:false,threshold:100000},compliance:{enabled:false,threshold:80}}});
 let data=empty();
 let editFlowId=null;
 let month=nowMonth();
@@ -99,7 +100,7 @@ function uniqueId(){return Math.random().toString(36).slice(2,10)+'_'+Date.now()
 function validate(raw){
  const d=empty();
  if(!raw||typeof raw!=='object')return d;
- d.rate=clean(raw.rate,1000);d.rateDate=validDate(raw.rateDate)?raw.rateDate:'';
+ d.rate=clean(raw.rate,1000);d.rateDate=validDate(raw.rateDate)?raw.rateDate:'';d.rateSource=String(raw.rateSource||'Fuente no registrada').slice(0,60);
  if(Array.isArray(raw.flows)) d.flows=raw.flows.slice(0,1600).filter(e=>validMonth(e.month)&&['me','partner'].includes(e.owner)).map(e=>({
   id:String(e.id||uniqueId()).slice(0,70),month:e.month,date:validDate(e.date)?e.date:'',owner:e.owner,kind:e.kind==='retiro'?'retiro':'aporte',asset:normalizeAsset(e.asset),platform:normalizePlatform(e.platform),units:clean(e.units,1e18),currency:e.currency==='USD'?'USD':'MXN',amount:clean(e.amount),fx:clean(e.fx,1000),fxDate:validDate(e.fxDate)?e.fxDate:'',fxSource:String(e.fxSource||'Anterior').slice(0,35),capturedAt:String(e.capturedAt||'').slice(0,35)
  })).filter(e=>e.amount>=0&&(e.currency==='MXN'||e.fx>0));
@@ -225,6 +226,19 @@ function drawSummary(){
  }
  setText('#track-last-month',latest?'Último mes valorado: '+latest:'Todavía no hay valoraciones');
 }
+function currentRate(){const r=Number(data.rate);return Number.isFinite(r)&&r>0?r:null}
+function usdAtCurrentRate(amountMXN){
+ const r=currentRate();
+ return r===null||!Number.isFinite(amountMXN)?'—':usd(amountMXN/r);
+}
+function updateConversionLabels(){
+ const r=currentRate();
+ const info=r===null
+  ?'Equivalencias USD no disponibles: falta consultar o guardar una tasa USD/MXN. Los registros originales permanecen intactos.'
+  :'Equivalencias en USD calculadas a 1 USD = '+r.toFixed(4)+' MXN · '+(fxLastSuccess?'Tasa consultada en esta sesión':'Última tasa almacenada; no verificada en esta sesión')+' · Fecha publicada: '+(data.rateDate||'no disponible')+' · '+(data.rateSource||'Fuente no registrada')+'. Son conversiones del monto registrado en MXN, no cotizaciones en vivo de los activos.';
+ setText('#track-position-fx-note',info);
+ setText('#track-asset-fx-note',info);
+}
 function drawPositions(){
  const owner=$('#track-positions-owner')?.value||'both',rows=$('#track-position-rows');if(!rows)return;
  const list=positions(owner,month);
@@ -232,13 +246,14 @@ function drawPositions(){
  for(const p of list){
   const v=p.asset&&p.platform?valuation(p.owner,month,p.asset,p.platform):null;
   const columns=[ownerName[p.owner],p.asset||'Pendiente de clasificar',p.platform||'Sin plataforma',
-   p.asset?formatUnits(p.units):'—',mx(p.bought),mx(p.sold),mx(p.net),v?mx(toMXN(v)):'—',
+   p.asset?formatUnits(p.units):'—',mx(p.bought),mx(p.sold),mx(p.net),usdAtCurrentRate(p.net),
+   v?mx(toMXN(v)):'—',v?usdAtCurrentRate(toMXN(v)):'—',
    !p.asset||!p.platform?'Clasifica el registro':v?'Valorado':'Sin valoración'];
   const tr=document.createElement('tr');
-  columns.forEach((c,i)=>{const td=document.createElement('td');td.textContent=c;if(i>2&&i<8)td.className='num';tr.append(td)});
+  columns.forEach((c,i)=>{const td=document.createElement('td');td.textContent=c;if(i>2&&i<10)td.className='num';tr.append(td)});
   rows.append(tr);
  }
- if(!list.length){const tr=document.createElement('tr');const cell=document.createElement('td');cell.colSpan=9;cell.textContent='No hay operaciones registradas para este periodo.';tr.append(cell);rows.append(tr)}
+ if(!list.length){const tr=document.createElement('tr');const cell=document.createElement('td');cell.colSpan=11;cell.textContent='No hay operaciones registradas para este periodo.';tr.append(cell);rows.append(tr)}
  const unlabeled=list.filter(p=>!p.asset||!p.platform).length;
  setText('#track-position-note',unlabeled?unlabeled+' registro(s) anterior(es) necesitan activo, plataforma y unidades. Puedes editarlos en el historial sin perder sus importes originales.':'Los valores de mercado se introducen manualmente por activo y plataforma; el tipo de cambio USD/MXN conserva su fecha y fuente.');
 }
@@ -258,12 +273,13 @@ function drawAssetTotals(){
  }
  if(!groups.size){
   const tr=document.createElement('tr'),td=document.createElement('td');
-  td.colSpan=7;td.textContent='Sin activos clasificados por el momento.';tr.append(td);holder.append(tr);return;
+  td.colSpan=9;td.textContent='Sin activos clasificados por el momento.';tr.append(td);holder.append(tr);return;
  }
  for(const v of [...groups.values()].sort((a,b)=>a.asset.localeCompare(b.asset))){
   const tr=document.createElement('tr');
-  const vals=[v.asset,[...v.platforms].filter(Boolean).join(', '),formatUnits(Number(v.units.toPrecision(12))),mx(v.bought),mx(v.sold),mx(v.bought-v.sold),
-    v.missing?'Parcial: '+mx(v.value):v.hasValue?mx(v.value):'Sin valoración'];
+  const valueMXN=v.missing?'Parcial: '+mx(v.value):v.hasValue?mx(v.value):'Sin valoración';
+  const valueUSD=v.hasValue?(v.missing?'Parcial: ':'')+usdAtCurrentRate(v.value):'Sin valoración';
+  const vals=[v.asset,[...v.platforms].filter(Boolean).join(', '),formatUnits(Number(v.units.toPrecision(12))),mx(v.bought),mx(v.sold),mx(v.bought-v.sold),usdAtCurrentRate(v.bought-v.sold),valueMXN,valueUSD];
   vals.forEach((value,i)=>{const td=document.createElement('td');td.textContent=value;if(i>=2)td.className='num';tr.append(td)});
   holder.append(tr);
  }
@@ -331,7 +347,7 @@ function rules(){
  const badge=$('#track-alert-count');if(badge)badge.textContent=(out.querySelectorAll('.alert-item').length-(out.querySelector('.ok')?1:0))+' aviso(s)';
 }
 function render(){
- drawSummary();drawPositions();drawAssetTotals();drawTables();chart();rules();
+ drawSummary();drawPositions();drawAssetTotals();updateConversionLabels();drawTables();chart();rules();
  const assets=$('#track-assets'),platforms=$('#track-platforms');
  if(assets){
   const choices=[...new Set(['BTC','ETH','CETES','VOO',...data.flows.map(x=>x.asset),...data.values.map(x=>x.asset)].filter(Boolean))].slice(0,90);
