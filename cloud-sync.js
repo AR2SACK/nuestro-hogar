@@ -4,7 +4,7 @@
 const C=window.NH_CLOUD_CONFIG||{},configured=!!(C.url||C.publishableKey||C.householdId);
 const HOUSE=String(C.householdId||''),KEYS={budget:'nuestro-hogar-v2',tracking:'nuestro-hogar-v21-seguimiento'};
 const kinds=['budget','tracking'],$=s=>document.querySelector(s);
-let sb=null,user=null,member=null,active=false,conflict=false,starting=false,channel=null,poll=null,backupReady=false;
+let sb=null,user=null,member=null,active=false,conflict=false,starting=false,channel=null,poll=null,backupReady=false,sendingLink=false;
 const revisions={budget:0,tracking:0},snapshots={budget:'',tracking:''},dirty={budget:false,tracking:false},writing={budget:false,tracking:false},timers={budget:null,tracking:null};
 const localString=k=>localStorage.getItem(KEYS[k])||'';
 const localObject=k=>{try{return JSON.parse(localString(k))}catch(e){return null}};
@@ -63,7 +63,7 @@ function layout(){
  '<p class="nh-cloud-sub">Información financiera compartida · acceso privado</p>',
  '<p id="nh-cloud-message" role="status">Comprobando seguridad…</p>',
  '<div id="nh-cloud-login" hidden>',
- '<form id="nh-cloud-email-form"><label for="nh-cloud-email">Correo autorizado</label><input id="nh-cloud-email" required type="email" autocomplete="email" placeholder="correo@ejemplo.com"><button type="submit">Enviar enlace de acceso</button></form>',
+ '<form id="nh-cloud-email-form"><label for="nh-cloud-email">Correo autorizado</label><input id="nh-cloud-email" required type="email" autocomplete="email" placeholder="correo@ejemplo.com"><button id="nh-cloud-send-link" type="submit">Enviar enlace de acceso</button></form>',
  '<p class="nh-cloud-sub">Supabase enviará un enlace de un solo uso, no un código numérico. Abre únicamente el enlace más reciente desde el dispositivo en el que deseas entrar. No compartas el enlace.</p></div>',
  '<div id="nh-cloud-choice" hidden><p id="nh-cloud-choice-info"></p>',
  '<button type="button" id="nh-cloud-backup">1. Descargar respaldo local</button>',
@@ -117,14 +117,30 @@ function loadLibrary(){
 }
 async function sendCode(e){
  e.preventDefault();
+ if(sendingLink)return;
  const email=$('#nh-cloud-email').value.trim().toLowerCase();if(!email)return;
+ sendingLink=true;
+ const button=$('#nh-cloud-send-link');
+ if(button){button.disabled=true;button.textContent='Solicitando enlace…'}
  status('Solicitando un enlace de acceso…');
  const redirectTo=new URL('./index.html',location.href).href;
  try{
   const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:redirectTo}});
   if(error)throw error;
-  status('Enlace solicitado. Revisa tu correo (y spam), abre el enlace más reciente una sola vez y vuelve automáticamente a Nuestro Hogar.');
- }catch(err){status('No fue posible solicitar el enlace: '+err.message,true)}
+  status('Solicitud enviada. Revisa tu correo (y spam) y abre únicamente el enlace más reciente. No solicites otro si ya recibiste uno válido.');
+ }catch(err){
+  const code=String(err?.code||'').toLowerCase(),message=String(err?.message||'');
+  if(/email rate limit exceeded|over_email_send_rate_limit|rate limit/i.test(message+' '+code)){
+   status('Supabase alcanzó su límite de correos. El servicio de email predeterminado permite aproximadamente 2 envíos por hora para todo el proyecto. No sigas pulsando Enviar: utiliza un enlace válido ya recibido o vuelve a intentarlo cuando se restablezca la cuota. No se han modificado tus datos.',true);
+  }else if(/email_address_not_authorized/i.test(code+' '+message)){
+   status('Supabase no permite enviar a ese destinatario con su servicio de correo predeterminado. Revisa que sea una cuenta autorizada en el proyecto.',true);
+  }else{
+   status('No se pudo solicitar el enlace: '+message,true);
+  }
+ }finally{
+  sendingLink=false;
+  if(button){button.disabled=false;button.textContent='Enviar enlace de acceso'}
+ }
 }
 async function readCloud(){
  const {data,error}=await sb.from('nh_documents').select('doc_key,payload,revision,updated_at').eq('household_id',HOUSE);
